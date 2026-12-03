@@ -30,6 +30,8 @@ export async function POST(req: Request) {
     auto_confirm: b.auto_confirm !== false, hold_minutes: b.hold_minutes, code_prefix: clean(b.code_prefix, 4).toUpperCase() || undefined,
     allowed_origins: origins, occasions: v.settings.occasions,
     public: {
+      // Lo que el formulario no edita (p. ej. site_url) se conserva
+      ...v.settings.public,
       tagline: clean(p.tagline, 200) || undefined, tagline_en: clean(p.tagline_en, 200) || undefined,
       whatsapp: clean(p.whatsapp, 20).replace(/\D/g, '') || undefined, instagram: clean(p.instagram, 60).replace(/^@/, '') || undefined,
       maps_url: /^https:\/\//.test(clean(p.maps_url, 400)) ? clean(p.maps_url, 400) : undefined,

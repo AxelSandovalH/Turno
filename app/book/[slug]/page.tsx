@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { createServiceClient } from '@/lib/supabase/service'
 import { isMedicalVertical, staffLabel } from '@/lib/business-type'
 import { hasCapability } from '@/lib/profiles/registry'
+import { parseVenueSettings } from '@/lib/venue/settings'
 import type { Metadata } from 'next'
 import { BookingForm } from './booking-form'
 
@@ -26,6 +27,13 @@ export default async function BookingPage({ params, searchParams }: Props) {
     .single()
 
   if (!org || !org.is_active) notFound()
+  // Restaurantes y clubes reservan mesa en su propio sitio, no en la agenda de citas
+  if (hasCapability(org.business_type, 'reservations')) {
+    const { data } = await db.from('organizations').select('venue_settings').eq('id', org.id).single()
+    const site = parseVenueSettings(data?.venue_settings).public.site_url
+    if (site && /^https?:\/\/[^/]+$/.test(site)) redirect(`${site}/reservar`)
+    notFound()
+  }
   // Negocios de eventos (carreras) no tienen agenda: su link público es la página de inscripción del próximo evento
   if (hasCapability(org.business_type, 'events')) {
     const { data: ev } = await db.from('events').select('slug').eq('organization_id', org.id).eq('is_open', true).order('event_date').limit(1).maybeSingle()

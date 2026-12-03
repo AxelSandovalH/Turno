@@ -31,6 +31,7 @@ begin
       'allowed_origins', jsonb_build_array('http://localhost:3000', 'https://www.casalunamzo.com', 'https://casalunamzo.com'),
       'occasions', jsonb_build_array('birthday', 'anniversary', 'business', 'celebration'),
       'public', jsonb_build_object(
+        'site_url', 'https://www.casalunamzo.com',
         'tagline', 'Donde el sonido del mar se encuentra con ritmos curados.',
         'tagline_en', 'Where the sound of the ocean meets curated rhythms.',
         'whatsapp', '523310074489',

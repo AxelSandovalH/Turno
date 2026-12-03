@@ -17,6 +17,8 @@ export interface VenuePublic {
   policies_en?: string[]
   latitude?: number
   longitude?: number
+  /** Sitio propio del negocio (https://dominio, sin / final): ahí vive su página de reservas */
+  site_url?: string
 }
 
 export interface VenueSettings {
