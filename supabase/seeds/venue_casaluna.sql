@@ -1,5 +1,6 @@
 -- Tenant Casa Luna (Social Terrace · Las Hadas, Península de Santiago, Manzanillo). Giro 'venue'.
--- 1) Casa Luna se registra en /register (cualquier giro). 2) Cambia v_email por ese correo. 3) Corre este script.
+-- 1) Casa Luna se registra en /register (cualquier giro; no hace falta pagar). 2) Cambia v_email por ese correo y
+-- v_site por el dominio de su sitio (sin / final; déjalo vacío si aún no existe). 3) Corre este script.
 -- Se puede correr más de una vez: actualiza la configuración y no duplica zonas, mesas, menú ni noches.
 --
 -- Datos reales (de casalunamzo.com y fichas públicas): horario vie–sáb 19:00–02:00, dirección, teléfono, menú,
@@ -8,6 +9,7 @@
 do $$
 declare
   v_email text := 'casaluna@quickturno.app';
+  v_site text := '';  -- p. ej. https://casaluna.vercel.app
   v_org uuid;
   v_user uuid;
   v_terrace uuid;
@@ -28,10 +30,10 @@ begin
         '6', jsonb_build_object('open', '19:00', 'close', '02:00', 'last_seating', '23:30')),
       'slot_minutes', 30, 'max_party', 12, 'booking_days', 60, 'auto_confirm', true, 'hold_minutes', 30,
       'code_prefix', 'CL',
-      'allowed_origins', jsonb_build_array('http://localhost:3000', 'https://www.casalunamzo.com', 'https://casalunamzo.com'),
+      'allowed_origins', to_jsonb(array_remove(array['http://localhost:3000', nullif(v_site, '')], null)),
       'occasions', jsonb_build_array('birthday', 'anniversary', 'business', 'celebration'),
       'public', jsonb_build_object(
-        'site_url', 'https://www.casalunamzo.com',
+        'site_url', v_site,
         'tagline', 'Donde el sonido del mar se encuentra con ritmos curados.',
         'tagline_en', 'Where the sound of the ocean meets curated rhythms.',
         'whatsapp', '523310074489',
@@ -63,7 +65,8 @@ begin
   select id into v_terrace from public.venue_zones where organization_id = v_org and slug = 'terrace';
   select id into v_playground from public.venue_zones where organization_id = v_org and slug = 'playground';
 
-  -- ⚠️ Mesas: distribución tentativa para el plano; ajustar con Ginno (nombres, capacidades y consumos mínimos)
+  -- ⚠️ Mesas: distribución tentativa para el plano; ajustar con Ginno (nombres y capacidades).
+  -- Los consumos mínimos van en 0 hasta que Ginno los confirme: se capturan desde el panel, en Mesas.
   insert into public.venue_tables (organization_id, zone_id, name, min_guests, max_guests, min_spend, shape, pos_x, pos_y, sort_order) values
     (v_org, v_terrace, 'T1', 1, 2, 0, 'round', 18, 30, 1),
     (v_org, v_terrace, 'T2', 1, 2, 0, 'round', 32, 30, 2),
@@ -73,11 +76,11 @@ begin
     (v_org, v_terrace, 'T6', 4, 6, 0, 'square', 26, 66, 6),
     (v_org, v_terrace, 'T7', 4, 6, 0, 'square', 50, 68, 7),
     (v_org, v_terrace, 'T8', 6, 10, 0, 'square', 76, 68, 8),
-    (v_org, v_playground, 'P1', 2, 4, 3500, 'lounge', 16, 26, 1),
-    (v_org, v_playground, 'P2', 2, 4, 3500, 'lounge', 36, 20, 2),
-    (v_org, v_playground, 'P3', 4, 6, 6000, 'lounge', 64, 20, 3),
-    (v_org, v_playground, 'P4', 4, 6, 6000, 'lounge', 84, 26, 4),
-    (v_org, v_playground, 'VIP', 6, 12, 12000, 'lounge', 50, 74, 5),
+    (v_org, v_playground, 'P1', 2, 4, 0, 'lounge', 16, 26, 1),
+    (v_org, v_playground, 'P2', 2, 4, 0, 'lounge', 36, 20, 2),
+    (v_org, v_playground, 'P3', 4, 6, 0, 'lounge', 64, 20, 3),
+    (v_org, v_playground, 'P4', 4, 6, 0, 'lounge', 84, 26, 4),
+    (v_org, v_playground, 'VIP', 6, 12, 0, 'lounge', 50, 74, 5),
     (v_org, v_playground, 'B1', 1, 2, 0, 'bar', 20, 74, 6),
     (v_org, v_playground, 'B2', 1, 2, 0, 'bar', 80, 74, 7)
   on conflict (zone_id, name) do nothing;
