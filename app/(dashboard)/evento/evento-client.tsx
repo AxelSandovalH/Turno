@@ -8,7 +8,7 @@ interface Pkg { name: string; price: number | string; kind?: 'race' | 'donation'
 interface Ev {
   id: string; slug: string; title: string; subtitle: string | null; organizer: string | null; description: string | null
   location: string | null; event_date: string; capacity: number | null; is_open: boolean; packages: unknown
-  image_url: string | null; gallery: unknown
+  image_url: string | null; gallery: unknown; folio_prefix?: string | null
 }
 interface Photo { src: string; alt?: string }
 
@@ -80,7 +80,7 @@ function Editor({ ev, baseUrl, orgId }: { ev: Ev; baseUrl: string; orgId: string
     toast.success('Guardado. Tu página ya está actualizada')
   }
 
-  const url = `${baseUrl}/carrera/${ev.slug}`
+  const url = `${baseUrl}/${ev.folio_prefix ? 'registro' : 'carrera'}/${ev.slug}`
   return (
     <div className="space-y-6">
       <section className="space-y-4 rounded-xl border p-5">

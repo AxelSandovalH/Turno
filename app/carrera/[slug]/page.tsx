@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createServiceClient } from '@/lib/supabase/service'
 import { EventSlides } from './event-slides'
@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic'
 
 async function getEvent(slug: string) {
   const db = createServiceClient()
-  const { data: ev } = await db.from('events').select('id, slug, title, subtitle, description, event_date, location, price, currency, capacity, image_url, is_open, packages, gallery, organizer').eq('slug', slug).maybeSingle()
+  const { data: ev } = await db.from('events').select('id, slug, title, subtitle, description, event_date, location, price, currency, capacity, image_url, is_open, packages, gallery, organizer, folio_prefix').eq('slug', slug).maybeSingle()
   if (!ev) return null
   let spotsLeft: number | null = null
   if (ev.capacity) {
@@ -37,6 +37,7 @@ export default async function EventPage({ params, searchParams }: Props) {
   const { cancelado, debug } = await searchParams
   const found = await getEvent(slug)
   if (!found) notFound()
+  if (found.ev.folio_prefix) redirect(`/registro/${found.ev.slug}`)
   const { ev, spotsLeft } = found
 
   const date = new Date(ev.event_date)

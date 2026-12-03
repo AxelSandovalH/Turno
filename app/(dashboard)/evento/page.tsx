@@ -6,7 +6,7 @@ export default async function EventoPage() {
   const { organization } = await requireOrganization()
   const db = createServiceClient()
   const { data: events } = await db.from('events')
-    .select('id, slug, title, subtitle, organizer, description, location, event_date, capacity, is_open, packages, image_url, gallery')
+    .select('id, slug, title, subtitle, organizer, description, location, event_date, capacity, is_open, packages, image_url, gallery, folio_prefix')
     .eq('organization_id', organization.id).order('event_date')
   return (
     <div className="max-w-3xl space-y-6">
