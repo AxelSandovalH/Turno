@@ -13,6 +13,7 @@ import { restaurant } from './restaurant'
 import { pharmacy } from './pharmacy'
 import { events } from './events'
 import { cleaning } from './cleaning'
+import { venue } from './venue'
 import { other } from './other'
 
 const REGISTRY: Record<BusinessType, BusinessProfile> = {
@@ -30,12 +31,13 @@ const REGISTRY: Record<BusinessType, BusinessProfile> = {
   pharmacy,
   events,
   cleaning,
+  venue,
   other,
 }
 
 /** Perfiles en el orden en que aparecen en registro/onboarding. */
 export const ALL_PROFILES: readonly BusinessProfile[] = [
-  barbershop, spa, psychology, dentistry, physiotherapy, laboratory, charter, tattoo, consulting, tours, restaurant, pharmacy, other,
+  barbershop, spa, psychology, dentistry, physiotherapy, laboratory, charter, tattoo, consulting, tours, restaurant, venue, pharmacy, other,
 ]
 
 /**

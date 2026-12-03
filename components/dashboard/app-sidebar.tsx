@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   CalendarDays, Clock, Settings, Tag, FlaskConical, ClipboardList, Microscope, FileText,
-  LogOut, FolderHeart, Search, ChevronRight, BarChart2, MessageCircle, DollarSign, ShoppingBag, UtensilsCrossed, QrCode, Sparkles, CalendarRange, Home, Bot,
+  LogOut, FolderHeart, Search, ChevronRight, BarChart2, MessageCircle, DollarSign, ShoppingBag, UtensilsCrossed, QrCode, Sparkles, CalendarRange, Home, Bot, Armchair, Music,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -64,6 +64,9 @@ const MODULE_SUBTITLES: Record<string, string> = {
   'lab-tests':   'Catálogo de estudios y analitos',
   'lab-worklist': 'Órdenes pendientes de captura',
   'lab-quotes':  'Presupuestos imprimibles sin venta',
+  reservas:      'La noche: llegadas, mesas y check-in',
+  mesas:         'Zonas, mesas y plano',
+  cartelera:     'Noches, line-up y DJs',
 }
 
 export function AppSidebar({ organization }: { organization: Organization }) {
@@ -349,6 +352,9 @@ export function AppSidebar({ organization }: { organization: Organization }) {
                   week:         CalendarRange,
                   properties:   Home,
                   bot:          Bot,
+                  reservas:     CalendarDays,
+                  mesas:        Armchair,
+                  cartelera:    Music,
                   conversations: MessageCircle,
                   whatsapp:     QrCode,
                   finanzas:     DollarSign,

@@ -16,7 +16,7 @@ export interface Organization {
   id: string
   name: string
   slug: string
-  business_type: 'barbershop' | 'spa' | 'psychology' | 'dentistry' | 'physiotherapy' | 'laboratory' | 'charter' | 'tattoo' | 'consulting' | 'tours' | 'restaurant' | 'pharmacy' | 'other' | null
+  business_type: 'barbershop' | 'spa' | 'psychology' | 'dentistry' | 'physiotherapy' | 'laboratory' | 'charter' | 'tattoo' | 'consulting' | 'tours' | 'restaurant' | 'pharmacy' | 'events' | 'cleaning' | 'venue' | 'other' | null
   currency?: string | null
   catalog_enabled?: boolean
   whatsapp_number: string

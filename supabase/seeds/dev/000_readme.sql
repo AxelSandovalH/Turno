@@ -1,0 +1,1 @@
+-- seeds de desarrollo local (supabase start / db reset)

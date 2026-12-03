@@ -15,6 +15,7 @@ export type BusinessType =
   | 'pharmacy'
   | 'events'
   | 'cleaning'
+  | 'venue'
   | 'other'
 
 /**
@@ -47,6 +48,12 @@ export type Capability =
   | 'properties'
   /** Eventos con inscripción pública y pago en línea (carreras): lista de inscritos */
   | 'events'
+  /** Zonas y mesas con plano del lugar (restaurantes con reservas, beach clubs, clubs) */
+  | 'tables'
+  /** Reservas por noche con asignación de mesa, lista de espera y check-in; API pública para el sitio del negocio */
+  | 'reservations'
+  /** Cartelera de noches (eventos con line-up) publicada en el sitio del negocio */
+  | 'nightlife'
 
 /** Entrada del sidebar. El orden del array define el orden en pantalla. */
 export interface ProfileModule {
