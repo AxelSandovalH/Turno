@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { cleanMxPhone } from '@/lib/events-free'
 
 interface Photo { src: string; alt?: string; pos?: string }
 export interface PkgOption { name: string; price: number; label: string; includes?: string[]; kind?: 'race' | 'donation' }
@@ -18,7 +19,11 @@ export interface SlidesProps {
   when: string; time: string; location: string | null; fromLabel: string
   flyer: string | null; gallery: Photo[]; packages: PkgOption[]
   closed: boolean; raceFull: boolean; racePast?: boolean; currency: string; spotsLeft: number | null; cancelado: boolean; debug?: boolean
+  /** Evento gratuito con folio (/registro/[slug]): sin correo ni pago; pide nombre, WhatsApp y personas y entrega el folio. */
+  free?: FreeInfo | null
 }
+export interface FreeInfo { schedule: string | null; entry: string; raffle: string | null; mapsUrl: string | null; contact: string | null; capacity: number | null }
+interface FreeDone { folio: string; firstName: string; whatsapp: boolean }
 
 const CSS = () => `
 .es-root{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
@@ -44,7 +49,8 @@ const CSS = () => `
 
 export function EventSlides(p: SlidesProps) {
   const photoPanels = p.gallery.length >= 5 ? [p.gallery.slice(0, 5), p.gallery.slice(5, 10)].filter(g => g.length >= 3) : []
-  const captions = ['Una mañana llena de energía', 'Corre, disfruta y haz que cada paso cuente']
+  const fr = p.free ?? null
+  const captions = fr ? ['Cada juguete cuenta', 'Corre, disfruta y regala una sonrisa'] : ['Una mañana llena de energía', 'Corre, disfruta y haz que cada paso cuente']
   // La historia es también el registro: cada panel le pide al corredor una sola cosa y el último cierra y cobra
   const racePkgs = p.packages.filter(o => o.kind !== 'donation')
   const donPkgs = p.packages.filter(o => o.kind === 'donation')
@@ -57,10 +63,10 @@ export function EventSlides(p: SlidesProps) {
   const [extraCustom, setExtraCustom] = useState('')
   // La historia es también el registro: cada panel le pide al corredor una sola cosa y el último cierra y cobra
   const story = ['hero', ...(photoPanels[0] ? ['fotos0'] : []), 'info', ...(photoPanels[1] ? ['fotos1'] : [])]
-  type Task = 'nombre' | 'telefono' | 'correo' | 'talla' | 'monto'
+  type Task = 'nombre' | 'telefono' | 'correo' | 'talla' | 'monto' | 'personas'
   // Si el paquete incluye playera se pide la talla; si no, el corredor solo da nombre, teléfono y correo
   const wantsShirt = racePkgs.some(o => o.includes?.some(i => /playera/i.test(i)))
-  const TASKS = (mode === 'donate' ? ['nombre', 'telefono', 'correo', 'monto'] : ['nombre', 'telefono', 'correo', ...(wantsShirt ? ['talla'] : [])]) as readonly Task[]
+  const TASKS = (fr ? ['nombre', 'telefono', 'personas'] : mode === 'donate' ? ['nombre', 'telefono', 'correo', 'monto'] : ['nombre', 'telefono', 'correo', ...(wantsShirt ? ['talla'] : [])]) as readonly Task[]
   const taskOf: Record<string, Task> = {}
   story.forEach((n, i) => { if (TASKS[i]) taskOf[n] = TASKS[i] })
   const extraTasks = TASKS.filter(t => !Object.values(taskOf).includes(t))
@@ -93,6 +99,11 @@ export function EventSlides(p: SlidesProps) {
   const [emergencyOpen, setEmergencyOpen] = useState(false)
   const [extraOpen, setExtraOpen] = useState(true)
   const [birthText, setBirthText] = useState('')
+  const [party, setParty] = useState(0)
+  const [consent, setConsent] = useState(true)
+  const [done, setDone] = useState<FreeDone | null>(null)
+  const [fullNow, setFullNow] = useState(false)
+  const maxParty = Math.max(1, Math.min(5, p.spotsLeft ?? 5))
   // Fecha de nacimiento con máscara dd/mm/aaaa (el selector nativo se ve roto en iPhone)
   const onBirth = (e: React.ChangeEvent<HTMLInputElement>) => {
     const d = e.target.value.replace(/\D/g, '').slice(0, 8)
@@ -109,14 +120,15 @@ export function EventSlides(p: SlidesProps) {
   const extraErr = mode === 'run' && extraSel === -1 && (extraAmount < 20 || extraAmount > 50000) ? 'El monto va de $20 a $50,000' : ''
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm(f => ({ ...f, [k]: e.target.value }))
   const errs: Record<Task, string> = {
-    nombre: form.full_name.trim().length < 3 ? 'Escribe tu nombre completo' : '',
-    telefono: digits(form.phone) < 10 ? 'Escribe un teléfono de 10 dígitos' : '',
-    correo: !/^\S+@\S+\.\S+$/.test(form.email.trim()) ? 'Escribe un correo válido' : '',
+    nombre: form.full_name.trim().length < 3 || (fr && form.full_name.trim().split(/\s+/).length < 2) ? 'Escribe tu nombre completo' : '',
+    telefono: fr ? (cleanMxPhone(form.phone) ? '' : 'Tu WhatsApp debe tener 10 dígitos') : digits(form.phone) < 10 ? 'Escribe un teléfono de 10 dígitos' : '',
+    correo: !fr && !/^\S+@\S+\.\S+$/.test(form.email.trim()) ? 'Escribe un correo válido' : '',
     talla: '',
     monto: mode === 'donate' && (donAmount < 20 || donAmount > 50000) ? 'Elige un monto (de $20 a $50,000)' : '',
+    personas: fr && party < 1 ? 'Elige cuántas personas van' : '',
   }
   const required = (t: Task | undefined) => !t || !errs[t]
-  const valid = (name: string) => name === 'cierre' ? !(errs.nombre || errs.telefono || errs.correo || errs.monto) : required(taskOf[name])
+  const valid = (name: string) => name === 'cierre' ? !(errs.nombre || errs.telefono || errs.correo || errs.monto || errs.personas) : required(taskOf[name])
 
   // Avanzar se bloquea en el primer panel con su dato pendiente
   const go = (n: number) => {
@@ -129,7 +141,18 @@ export function EventSlides(p: SlidesProps) {
     const bad = story.findIndex(n => !required(taskOf[n]))
     if (bad >= 0) { setShowErr(true); setIdx(bad); return }
     if (extraErr) { setPayErr(extraErr); return }
+    if (fr && errs.personas) { setShowErr(true); return }
     setBusy(true); setPayErr('')
+    if (fr) {
+      try {
+        const res = await fetch('/api/events/free-register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug: p.slug, full_name: form.full_name, phone: form.phone, party_size: party, whatsapp_consent: consent }) })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok) { setPayErr(data.error ?? 'No se pudo completar el registro'); if (data.full) setFullNow(true) }
+        else setDone(data)
+      } catch { setPayErr('Sin conexión, intenta de nuevo') }
+      setBusy(false)
+      return
+    }
     try {
       const body = { slug: p.slug, ...form, mode, package: mode === 'run' ? chosen?.name : donPkg?.name ?? 'otro', donation_amount: mode === 'run' ? extraAmount : donAmount }
       const res = await fetch('/api/events/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -234,6 +257,9 @@ export function EventSlides(p: SlidesProps) {
     setTimeout(() => { lock.current = false }, 900)
   }
 
+  const closedLabel = fr && (p.spotsLeft === 0 || fullNow) ? 'Cupo lleno' : fr ? 'El registro está cerrado' : 'Las inscripciones están cerradas'
+  const timeLabel = fr ? 'Horario' : 'Salida'
+  const timeValue = fr?.schedule ?? p.time
   const ACCENT = 'bg-[#ffd60a] text-black'
   const primary = `h-14 max-md:h-12 w-full rounded-full ${ACCENT} text-[17px] font-semibold transition hover:brightness-105 active:scale-[.985] disabled:opacity-60`
   const eyebrow = 'text-[12px] font-semibold uppercase tracking-[0.18em] text-white/55'
@@ -252,6 +278,11 @@ export function EventSlides(p: SlidesProps) {
       {SIZES.map(z => <button type="button" key={z} onClick={() => { const on = form.shirt_size === z; setForm(f => ({ ...f, shirt_size: on ? '' : z })); if (!on) onPick?.() }} className={`h-11 rounded-full text-[14px] font-semibold ring-1 ring-inset transition md:min-w-12 md:px-4 md:text-[15px] ${form.shirt_size === z ? 'bg-[#ffd60a] text-black ring-[#ffd60a]' : 'text-white/85 ring-white/25 hover:ring-white/55'}`}>{z}</button>)}
     </div>
   )
+  const partyRow = (onPick?: () => void) => (
+    <div className="grid grid-cols-5 gap-1.5 md:gap-2">
+      {Array.from({ length: maxParty }, (_, i) => i + 1).map(n => <button type="button" key={n} onClick={() => { setParty(n); onPick?.() }} className={`h-11 rounded-full text-[15px] font-semibold ring-1 ring-inset transition ${party === n ? 'bg-[#ffd60a] text-black ring-[#ffd60a]' : 'text-white/85 ring-white/25 hover:ring-white/55'}`}>{n}</button>)}
+    </div>
+  )
   const chip = (on: boolean) => `shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[14px] font-medium ring-1 ring-inset transition ${on ? 'bg-[#ffd60a] text-black ring-[#ffd60a]' : 'text-white/80 ring-white/25 hover:ring-white/50'}`
   const donChips = (
     <div className="space-y-2">
@@ -264,11 +295,46 @@ export function EventSlides(p: SlidesProps) {
   )
   const cfg: Record<Task, { q: string; sub: string; input: React.ReactNode | null }> = {
     nombre: { q: '¿Cómo te llamas?', sub: 'Empecemos por tu nombre.', input: <input value={form.full_name} onChange={set('full_name')} placeholder="Nombre completo" autoComplete="name" className={DOCK_FIELD} /> },
-    telefono: { q: '¿Cuál es tu WhatsApp?', sub: 'Para avisarte todo lo de la carrera.', input: <input value={form.phone} onChange={set('phone')} type="tel" inputMode="tel" placeholder="10 dígitos" autoComplete="tel" className={DOCK_FIELD} /> },
+    telefono: { q: '¿Cuál es tu WhatsApp?', sub: fr ? 'Ahí te llega tu folio para la rifa.' : 'Para avisarte todo lo de la carrera.', input: <input value={form.phone} onChange={set('phone')} type="tel" inputMode="tel" placeholder="10 dígitos" autoComplete="tel" maxLength={16} className={DOCK_FIELD} /> },
+    personas: { q: '¿Cuántas personas van?', sub: 'Contándote a ti, de 1 a 5.', input: null },
     correo: { q: '¿A qué correo te confirmamos?', sub: 'Ahí llegará tu confirmación.', input: <input value={form.email} onChange={set('email')} type="email" placeholder="tucorreo@ejemplo.com" autoComplete="email" className={DOCK_FIELD} /> },
     talla: { q: '¿Qué talla de playera usas?', sub: 'Toca una talla o presiona Omitir.', input: null },
     monto: { q: '¿Con cuánto quieres ayudar?', sub: 'Elige un monto o escribe el tuyo.', input: donChips },
   }
+  // Cierre del evento gratuito: resumen, consentimiento y folio al terminar
+  const row = 'flex justify-between gap-4 py-3 max-md:py-1'
+  const freeClose = done ? (
+    <div data-a style={{ ['--i' as string]: 1 }} className="space-y-4 text-center max-md:space-y-3">
+      <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#ffd60a] text-2xl text-black max-md:hidden">✓</div>
+      <p className="text-[17px] text-white/70">¡Listo, {done.firstName}! Tu folio es</p>
+      <p className="text-[3rem] font-semibold leading-none tracking-[-0.03em] text-[#ffd60a]">{done.folio}</p>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/api/events/qr?code=${encodeURIComponent(done.folio)}`} alt={`QR del folio ${done.folio}`} className="mx-auto h-40 w-40 rounded-2xl bg-white p-2 max-md:h-32 max-md:w-32" />
+      <p className="text-[15px] leading-snug text-white/60">
+        {done.whatsapp ? 'También te lo mandamos por WhatsApp. ' : ''}Toma captura y preséntalo el día del evento. Para el premio debes quedarte hasta el final.
+      </p>
+      {fr && <p className="text-[15px] text-white/80">🧸 Lleva {fr.entry}.</p>}
+    </div>
+  ) : (
+    <div data-a style={{ ['--i' as string]: 1 }} className="space-y-3 max-md:space-y-2">
+      {extraTasks.map(t => <div key={t}><p className="mb-1.5 px-1 text-[13px] text-white/50">{cfg[t].q}</p>{t === 'personas' ? partyRow() : cfg[t].input}</div>)}
+      <div className="divide-y divide-white/10 rounded-2xl bg-white/[0.05] px-4 text-[15px] max-md:text-[14px] ring-1 ring-inset ring-white/10">
+        <div className={row}><span className="text-white/55">Nombre</span><b className="truncate font-medium">{form.full_name || '—'}</b></div>
+        <div className={row}><span className="text-white/55">WhatsApp</span><span>{form.phone || '—'}</span></div>
+        <div className={row}><span className="text-white/55">Personas</span><span>{party || '—'}</span></div>
+        <div className="flex items-baseline justify-between gap-4 py-4 text-xl max-md:py-2"><span className="font-semibold">Inscripción</span><b className="text-right text-[15px] font-semibold text-[#ffd60a]">Un juguete · Gratis</b></div>
+      </div>
+      <label className="flex items-start gap-3 rounded-2xl bg-white/[0.05] px-4 py-3 text-[14px] leading-snug text-white/75 ring-1 ring-inset ring-white/10 max-md:py-2">
+        <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#ffd60a]" />
+        <span>Acepto recibir mensajes por WhatsApp sobre este evento (mi folio y recordatorios).</span>
+      </label>
+      {showErr && (errs.nombre || errs.telefono || errs.personas) && <p className="px-1 text-[13px] text-[#ff9f0a]">{errs.nombre || errs.telefono || errs.personas}</p>}
+      {payErr && <p className="px-1 text-[13px] text-[#ff9f0a]">{payErr}</p>}
+      <button type="button" disabled={busy} onClick={pay} className={primary}>{busy ? 'Registrando…' : 'Obtener mi folio'}</button>
+      <button type="button" onClick={() => go(idx - 1)} className="mx-auto block pt-1 text-[15px] text-white/55 transition hover:text-white">‹ Atrás</button>
+    </div>
+  )
+
   const dock = (name: string) => {
     const t = taskOf[name]
     if (p.closed) return null
@@ -304,7 +370,9 @@ export function EventSlides(p: SlidesProps) {
               {racePkgs.map(o => <button type="button" key={o.name} onClick={() => setPkg(o.name)} className={chip(pkg === o.name)}>{o.name} · {o.label}</button>)}
             </div>
           )}
-          {t === 'talla'
+          {t === 'personas'
+            ? partyRow(() => setTimeout(() => setIdx(i => Math.max(i, k + 1)), 260))
+            : t === 'talla'
             ? sizesRow(() => setTimeout(() => go(k + 1), 260))
             : (
               <div className="flex items-center gap-2">
@@ -387,7 +455,7 @@ export function EventSlides(p: SlidesProps) {
                     {p.spotsLeft !== null && p.spotsLeft > 0 && p.spotsLeft <= 50 && !kb && <p data-a style={{ ['--i' as string]: 4 }} className="mt-2 text-sm text-[#ffd60a]">Quedan {p.spotsLeft} lugares</p>}
                   </div>
                 </div>
-                {p.closed && <p className="absolute bottom-28 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-5 py-2 text-[15px] font-medium backdrop-blur-xl">Las inscripciones están cerradas</p>}
+                {p.closed && <p className="absolute bottom-28 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/10 px-5 py-2 text-[15px] font-medium backdrop-blur-xl">{closedLabel}</p>}
               </div>
             )}
 
@@ -431,19 +499,21 @@ export function EventSlides(p: SlidesProps) {
                 <div style={{ ['--pb' as string]: `${kb ? 150 + kbInset : 244}px` }} className="relative flex h-full items-center gap-4 px-5 pb-[var(--pb)] pt-14 transition-[padding] duration-300 ease-out md:hidden">
                   {kb ? (
                     <>
-                      <div className="flex h-full min-h-0 w-[36%] shrink-0 items-center justify-center">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={logo && !logoFailed ? logo : p.flyer ?? ''} onError={() => setLogoFailed(true)} alt={`Logo de ${p.title}`} className="max-h-full max-w-full object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,.55)]" />
-                      </div>
+                      {p.flyer && (
+                        <div className="flex h-full min-h-0 w-[36%] shrink-0 items-center justify-center">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={logo && !logoFailed ? logo : p.flyer} onError={() => setLogoFailed(true)} alt={`Logo de ${p.title}`} className="max-h-full max-w-full object-contain drop-shadow-[0_8px_18px_rgba(0,0,0,.55)]" />
+                        </div>
+                      )}
                       <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 text-[17px] font-semibold leading-tight">
                         <p>{dayLine}</p>
-                        <p>{p.time}</p>
+                        <p>{timeValue}</p>
                         {shortPlace && <p className="text-white/80">{shortPlace}</p>}
                       </div>
                     </>
                   ) : (
                     <>
-                      <div data-a style={{ ['--i' as string]: 0 }} className="flex h-full min-h-0 w-[65%] shrink-0 items-center">
+                      <div data-a style={{ ['--i' as string]: 0 }} className={`flex h-full min-h-0 shrink-0 items-center ${p.flyer ? 'w-[65%]' : 'hidden'}`}>
                         {p.flyer && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={p.flyer} alt={`Cartel de ${p.title}`} className="max-h-full max-w-full rounded-[20px] object-contain object-left shadow-2xl shadow-black/70" />
@@ -451,8 +521,10 @@ export function EventSlides(p: SlidesProps) {
                       </div>
                       <div data-a style={{ ['--i' as string]: 1 }} className="flex min-w-0 flex-1 flex-col justify-center gap-4">
                         <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Fecha</p><p className="text-[17px] font-semibold leading-tight">{dayLine}</p></div>
-                        <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Salida</p><p className="text-[17px] font-semibold leading-tight">{p.time}</p></div>
-                        {p.location && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Lugar</p><p className="text-[15px] font-semibold leading-tight">{p.location}</p></div>}
+                        <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">{timeLabel}</p><p className="text-[17px] font-semibold leading-tight">{timeValue}</p></div>
+                        {p.location && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Lugar</p><p className="text-[15px] font-semibold leading-tight">{p.location}</p>{fr?.mapsUrl && <a href={fr.mapsUrl} target="_blank" rel="noreferrer" className="text-[14px] text-[#ffd60a]">Ver mapa ›</a>}</div>}
+                        {fr && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Inscripción</p><p className="text-[15px] font-semibold leading-tight first-letter:uppercase">{fr.entry}</p></div>}
+                        {fr?.raffle && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Rifa</p><p className="text-[15px] font-semibold leading-tight first-letter:uppercase">{fr.raffle}</p></div>}
                       </div>
                     </>
                   )}
@@ -467,18 +539,25 @@ export function EventSlides(p: SlidesProps) {
                     )}
                     <div className="space-y-5">
                       <div data-a style={{ ['--i' as string]: 1 }}>
-                        <p className={eyebrow}>La carrera</p>
+                        <p className={eyebrow}>{fr ? 'El evento' : 'La carrera'}</p>
                         <h2 className={`${h2} mt-1.5 !text-[2rem] md:!text-[3rem]`}>Qué te espera.</h2>
                       </div>
                       {p.description && <p data-a style={{ ['--i' as string]: 2 }} className="max-w-xl whitespace-pre-line text-[16px] leading-relaxed text-white/70 md:text-lg">{p.description}</p>}
                       <dl data-a style={{ ['--i' as string]: 3 }} className="max-w-xl divide-y divide-white/10 border-y border-white/10 text-[16px]">
                         <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Fecha</dt><dd className="text-right">{p.when.charAt(0).toUpperCase() + p.when.slice(1)}</dd></div>
-                        <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Salida</dt><dd className="text-right">{p.time}</dd></div>
-                        {p.location && <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Lugar</dt><dd className="text-right">{p.location}</dd></div>}
-                        {racePkgs.map(pk => <div key={pk.name} className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Inscripción {pk.name}</dt><dd className="text-right font-semibold text-[#ffd60a]">{pk.label}</dd></div>)}
+                        <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">{timeLabel}</dt><dd className="text-right">{timeValue}</dd></div>
+                        {p.location && <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Lugar</dt><dd className="text-right">{p.location}{fr?.mapsUrl && <> · <a href={fr.mapsUrl} target="_blank" rel="noreferrer" className="text-[#ffd60a]">Ver mapa</a></>}</dd></div>}
+                        {fr && <>
+                          <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Inscripción</dt><dd className="text-right font-semibold text-[#ffd60a] first-letter:uppercase">{fr.entry}</dd></div>
+                          <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">De regalo</dt><dd className="text-right">Gorro de Navidad</dd></div>
+                          {fr.raffle && <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Rifa</dt><dd className="text-right first-letter:uppercase">{fr.raffle}</dd></div>}
+                          {fr.capacity && <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Cupo</dt><dd className="text-right">{fr.capacity} participantes</dd></div>}
+                          {fr.contact && <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Contacto</dt><dd className="text-right">{fr.contact}</dd></div>}
+                        </>}
+                        {!fr && racePkgs.map(pk => <div key={pk.name} className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Inscripción {pk.name}</dt><dd className="text-right font-semibold text-[#ffd60a]">{pk.label}</dd></div>)}
                         {donPkgs.length > 0 && <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Donación</dt><dd className="text-right font-semibold text-[#ffd60a]">desde {money(Math.min(...donPkgs.map(o => o.price)))}</dd></div>}
                       </dl>
-                      {!!racePkgs[0]?.includes?.length && (
+                      {!fr && !!racePkgs[0]?.includes?.length && (
                         <ul data-a style={{ ['--i' as string]: 4 }} className="grid max-w-xl gap-x-6 gap-y-1.5 text-[15px] text-white/75 sm:grid-cols-2">
                           {racePkgs[0].includes.map(it => <li key={it} className="flex gap-2"><span className="text-[#ffd60a]">✓</span>{it}</li>)}
                         </ul>
@@ -499,18 +578,18 @@ export function EventSlides(p: SlidesProps) {
                       <img src={photo.src} alt={photo.alt ?? ''} className="es-kb absolute inset-0 h-full w-full object-cover max-md:object-[center_22%]" />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#070907] via-transparent to-transparent md:bg-gradient-to-l md:from-[#070907] md:via-transparent md:to-transparent" />
-                    <h2 className="absolute bottom-2 left-6 text-[1.9rem] font-semibold leading-[1.2] tracking-[-0.035em] md:hidden">{mode === 'donate' ? 'Gracias por ayudar.' : 'Último paso.'}</h2>
+                    <h2 className="absolute bottom-2 left-6 text-[1.9rem] font-semibold leading-[1.2] tracking-[-0.035em] md:hidden">{done ? 'Ya estás registrado.' : mode === 'donate' ? 'Gracias por ayudar.' : 'Último paso.'}</h2>
                   </div>
                   <div data-nonav style={kb ? { paddingBottom: kbInset + 12 } : undefined} className="es-scroll flex min-h-0 overflow-y-auto px-6 pb-3 pt-2 md:px-14 md:pb-24 md:pt-8">
                     <div className="m-auto w-full max-w-[420px] space-y-5 max-md:space-y-2">
                       <div data-a style={{ ['--i' as string]: 0 }} className="space-y-4">
                         <div className="flex items-center gap-3 max-md:hidden">{bars(last)}<span className="text-[12px] font-medium tabular-nums text-white/50">{panels.length}/{panels.length}</span></div>
                         <div>
-                          <h2 className="text-[2.2rem] font-semibold leading-[1.05] tracking-[-0.035em] max-md:hidden md:text-[2.8rem]">{mode === 'donate' ? 'Gracias por ayudar.' : 'Último paso.'}</h2>
-                          <p className="mt-2 text-[17px] leading-snug text-white/60 max-md:hidden">{mode === 'donate' ? 'Revisa tu aporte y completa el pago.' : total > 0 ? 'Un par de datos más y apartas tu lugar al pagar.' : 'Un par de datos más y apartas tu lugar.'}</p>
+                          <h2 className="text-[2.2rem] font-semibold leading-[1.05] tracking-[-0.035em] max-md:hidden md:text-[2.8rem]">{done ? 'Ya estás registrado.' : mode === 'donate' ? 'Gracias por ayudar.' : 'Último paso.'}</h2>
+                          <p className="mt-2 text-[17px] leading-snug text-white/60 max-md:hidden">{fr ? (done ? 'Guarda tu folio: es tu boleto para la rifa.' : 'Confirma tus datos y obtén tu folio.') : mode === 'donate' ? 'Revisa tu aporte y completa el pago.' : total > 0 ? 'Un par de datos más y apartas tu lugar al pagar.' : 'Un par de datos más y apartas tu lugar.'}</p>
                         </div>
                       </div>
-                      {p.closed ? <p className="rounded-2xl bg-white/10 p-4 text-center font-medium">Las inscripciones están cerradas.</p> : (
+                      {p.closed || (fr && fullNow && !done) ? <p className="rounded-2xl bg-white/10 p-4 text-center font-medium">{closedLabel}.</p> : fr ? freeClose : (
                         <div data-a style={{ ['--i' as string]: 1 }} className="space-y-3 max-md:space-y-2">
                           {extraTasks.filter(t => t !== 'talla').map(t => <div key={t}><p className="mb-1.5 px-1 text-[13px] text-white/50">{cfg[t].q}</p>{cfg[t].input}{showErr && errs[t] && <p className="mt-1.5 px-1 text-[13px] text-[#ff9f0a]">{errs[t]}</p>}</div>)}
                           {mode === 'run' && extraTasks.includes('talla') && (
