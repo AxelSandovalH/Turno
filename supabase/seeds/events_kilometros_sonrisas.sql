@@ -2,7 +2,7 @@
 -- 1) Regístrate en /register con kilometrosdesonrisas@quickturno.app (negocio "Kilómetros de Sonrisas", cualquier giro). 2) Corre este script.
 --    Si ese correo no recibe mensajes y la cuenta pide confirmarlo, usa un alias tuyo de Gmail (tucorreo+kilometrosdesonrisas@gmail.com) y cámbialo en v_email.
 -- Se puede correr más de una vez: actualiza los datos del evento sin tocar los registros.
--- Pendientes de Carlo: pin de Google Maps (maps_url) y contacto (contact_note); cuando lleguen, cámbialos aquí y vuelve a correrlo.
+-- maps_url y contact_note: si cambian, actualízalos aquí y vuelve a correrlo.
 -- Página pública: /registro/kilometros-de-sonrisas · Panel: /inscritos
 do $$
 declare
@@ -33,8 +33,8 @@ begin
     'Llegada y colecta: 6:15 a. m. Reto: 7:00 a 8:00 a. m.',
     'un juguete nuevo, no bélico y sin pilas',
     '+15 premios',
-    null,  -- maps_url: pin de Google Maps (pendiente)
-    null)  -- contact_note: contacto del evento (pendiente)
+    'https://maps.app.goo.gl/uJnZmMj6sVVD662F9',
+    'Carlo Barba · 314 144 1620')
   on conflict (slug) do update set
     title = excluded.title, subtitle = excluded.subtitle, organizer = excluded.organizer, description = excluded.description,
     event_date = excluded.event_date, location = excluded.location, capacity = excluded.capacity, folio_prefix = excluded.folio_prefix, image_url = excluded.image_url,
