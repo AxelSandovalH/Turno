@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic'
 async function getEvent(slug: string) {
   const db = createServiceClient()
   const { data: ev } = await db.from('events')
-    .select('id, slug, title, subtitle, description, event_date, location, capacity, image_url, gallery, is_open, organizer, schedule_note, entry_note, raffle_note, maps_url, contact_note')
+    .select('id, slug, title, subtitle, description, event_date, location, capacity, image_url, gallery, is_open, organizer, schedule_note, entry_note, raffle_note, maps_url, contact_note, sponsors')
     .eq('slug', slug).not('folio_prefix', 'is', null).maybeSingle()
   if (!ev) return null
   let spotsLeft: number | null = null
@@ -46,6 +46,7 @@ export default async function RegistroPage({ params, searchParams }: Props) {
   const when = date.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ })
   const time = date.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: TZ })
   const closed = !ev.is_open || date < new Date() || spotsLeft === 0
+  const sponsors = (Array.isArray(ev.sponsors) ? ev.sponsors : []) as { name: string; logo: string }[]
   const gallery = (Array.isArray(ev.gallery) ? ev.gallery : []) as { src: string; alt?: string; pos?: string }[]
 
   return (
@@ -54,7 +55,7 @@ export default async function RegistroPage({ params, searchParams }: Props) {
       when={when} time={time} location={ev.location} fromLabel="Gratis"
       flyer={ev.image_url} gallery={gallery} packages={[{ name: 'Registro', price: 0, label: 'Gratis', kind: 'race' }]}
       closed={closed} raceFull={spotsLeft === 0} currency="mxn" spotsLeft={spotsLeft} cancelado={false} debug={!!debug}
-      free={{ schedule: ev.schedule_note, entry: ev.entry_note ?? 'un juguete para donar', raffle: ev.raffle_note, mapsUrl: ev.maps_url, contact: ev.contact_note, capacity: ev.capacity }}
+      free={{ schedule: ev.schedule_note, entry: ev.entry_note ?? 'un juguete para donar', raffle: ev.raffle_note, mapsUrl: ev.maps_url, contact: ev.contact_note, capacity: ev.capacity, sponsors: sponsors.filter(s => s?.logo) }}
     />
   )
 }

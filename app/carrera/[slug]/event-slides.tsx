@@ -22,7 +22,22 @@ export interface SlidesProps {
   /** Evento gratuito con folio (/registro/[slug]): sin correo ni pago; pide nombre, WhatsApp y personas y entrega el folio. */
   free?: FreeInfo | null
 }
-export interface FreeInfo { schedule: string | null; entry: string; raffle: string | null; mapsUrl: string | null; contact: string | null; capacity: number | null }
+export interface FreeInfo { schedule: string | null; entry: string; raffle: string | null; mapsUrl: string | null; contact: string | null; capacity: number | null; sponsors?: Sponsor[] }
+export interface Sponsor { name: string; logo: string }
+
+/** Logos de patrocinadores en tarjetas blancas (los logos suelen ser para fondo claro). */
+function SponsorLogos({ list, h = 'h-10', row = false }: { list: Sponsor[]; h?: string; row?: boolean }) {
+  return (
+    <div className={row ? 'grid auto-cols-fr grid-flow-col gap-1.5' : 'flex flex-wrap items-center justify-center gap-2'}>
+      {list.map(s => (
+        <div key={s.logo} className={`${h} flex min-w-0 items-center justify-center rounded-xl bg-white ${row ? 'px-1.5 py-1' : 'max-w-[170px] px-2.5 py-1.5'}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={s.logo} alt={s.name} title={s.name} className="h-full w-auto max-w-full object-contain" />
+        </div>
+      ))}
+    </div>
+  )
+}
 interface FreeDone { folio: string; firstName: string; whatsapp: boolean }
 
 const CSS = () => `
@@ -314,6 +329,7 @@ export function EventSlides(p: SlidesProps) {
         {done.whatsapp ? 'También te lo mandamos por WhatsApp. ' : ''}Toma captura y preséntalo el día del evento. Para el premio debes quedarte hasta el final.
       </p>
       {fr && <p className="text-[15px] text-white/80">🧸 Lleva {fr.entry}.</p>}
+      {!!fr?.sponsors?.length && <div className="space-y-2 pt-1"><p className="text-[12px] text-white/45">Gracias a nuestros patrocinadores</p><SponsorLogos list={fr.sponsors} h="h-8" row /></div>}
     </div>
   ) : (
     <div data-a style={{ ['--i' as string]: 1 }} className="space-y-3 max-md:space-y-2">
@@ -517,21 +533,29 @@ export function EventSlides(p: SlidesProps) {
                       </div>
                     </>
                   ) : (
-                    <>
+                    <div className="flex h-full min-h-0 w-full flex-col justify-center gap-3">
+                    <div className="flex min-h-0 flex-1 items-center gap-4">
                       <div data-a style={{ ['--i' as string]: 0 }} className={`flex h-full min-h-0 shrink-0 items-center ${p.flyer ? 'w-[65%]' : 'hidden'}`}>
                         {p.flyer && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={p.flyer} alt={`Cartel de ${p.title}`} className="max-h-full max-w-full rounded-[20px] object-contain object-left shadow-2xl shadow-black/70" />
                         )}
                       </div>
-                      <div data-a style={{ ['--i' as string]: 1 }} className="flex min-w-0 flex-1 flex-col justify-center gap-4">
+                      <div data-a style={{ ['--i' as string]: 1 }} className={`flex min-w-0 flex-1 flex-col justify-center ${fr?.sponsors?.length ? 'gap-2.5' : 'gap-4'}`}>
                         <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Fecha</p><p className="text-[17px] font-semibold leading-tight">{dayLine}</p></div>
                         <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">{timeLabel}</p><p className="text-[17px] font-semibold leading-tight">{timeValue}</p></div>
                         {p.location && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Lugar</p><p className="text-[15px] font-semibold leading-tight">{p.location}</p>{fr?.mapsUrl && <a href={fr.mapsUrl} target="_blank" rel="noreferrer" className="text-[14px] text-[#ffd60a]">Ver mapa ›</a>}</div>}
                         {fr && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Inscripción</p><p className="text-[15px] font-semibold leading-tight first-letter:uppercase">{fr.entry}</p></div>}
                         {fr?.raffle && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Rifa</p><p className="text-[15px] font-semibold leading-tight first-letter:uppercase">{fr.raffle}</p></div>}
                       </div>
-                    </>
+                    </div>
+                    {!!fr?.sponsors?.length && (
+                      <div data-a style={{ ['--i' as string]: 2 }} className="shrink-0">
+                        <p className="mb-1 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">Patrocinan</p>
+                        <SponsorLogos list={fr.sponsors} h="h-9" row />
+                      </div>
+                    )}
+                    </div>
                   )}
                 </div>
                 <div className="es-scroll relative flex h-full items-center overflow-y-auto px-6 pb-[270px] pt-16 max-md:hidden md:px-12 md:pb-[256px]">
@@ -562,6 +586,12 @@ export function EventSlides(p: SlidesProps) {
                         {!fr && racePkgs.map(pk => <div key={pk.name} className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Inscripción {pk.name}</dt><dd className="text-right font-semibold text-[#ffd60a]">{pk.label}</dd></div>)}
                         {donPkgs.length > 0 && <div className="flex justify-between gap-6 py-2.5"><dt className="text-white/50">Donación</dt><dd className="text-right font-semibold text-[#ffd60a]">desde {money(Math.min(...donPkgs.map(o => o.price)))}</dd></div>}
                       </dl>
+                      {!!fr?.sponsors?.length && (
+                        <div data-a style={{ ['--i' as string]: 4 }} className="max-w-xl">
+                          <p className="mb-2.5 text-[13px] text-white/50">Patrocinan</p>
+                          <div className="[&>div]:justify-start"><SponsorLogos list={fr.sponsors} h="h-12" /></div>
+                        </div>
+                      )}
                       {!fr && !!racePkgs[0]?.includes?.length && (
                         <ul data-a style={{ ['--i' as string]: 4 }} className="grid max-w-xl gap-x-6 gap-y-1.5 text-[15px] text-white/75 sm:grid-cols-2">
                           {racePkgs[0].includes.map(it => <li key={it} className="flex gap-2"><span className="text-[#ffd60a]">✓</span>{it}</li>)}
