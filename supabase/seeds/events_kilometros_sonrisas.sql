@@ -22,15 +22,15 @@ begin
   insert into public.events (organization_id, slug, title, subtitle, organizer, description, event_date, location, price, currency, capacity, folio_prefix, packages, image_url,
                              schedule_note, entry_note, raffle_note, maps_url, contact_note)
   values (v_org, 'kilometros-de-sonrisas', 'Kilómetros de Sonrisas 2026',
-    'Primera edición · Colecta de juguetes para hogares y hospitales de Manzanillo',
+    'Primera edición · Colecta de juguetes para casas hogares y hospitales de Manzanillo',
     'Carlo Barba y THE COAST RUN CLUB',
     '+15 premios en la rifa. Los premios se anunciarán próximamente.',
     -- event_date = hora de llegada; el registro cierra a esta hora
     '2026-12-20 06:15:00-06', 'Unidad Deportiva 5 de Mayo, Manzanillo, Colima',
-    1, 'mxn', 500, 'KS',
+    1, 'mxn', 300, 'KS',
     '[{"name":"Registro","price":0,"kind":"race","includes":[]}]'::jsonb,
     '/events/kilometros-de-sonrisas.jpg',  -- flyer oficial; el logo va en kilometros-de-sonrisas-logo.png
-    'Llegada y colecta: 6:15 a. m. Reto: 7:00 a 8:00 a. m.',
+    'Llegada y colecta: 6:15 a. m. Reto: 7:00 a. m. a 8:00 a. m.',
     'un juguete nuevo, no bélico y sin pilas',
     '+15 premios',
     'https://maps.app.goo.gl/uJnZmMj6sVVD662F9',
