@@ -27,7 +27,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!found) return { title: 'Registro' }
   const { ev } = found
   const description = ev.subtitle ?? undefined
-  const images = ev.image_url ? [{ url: ev.image_url, alt: `Flyer de ${ev.title}` }] : undefined
+  // ?v=commit: WhatsApp y Facebook guardan la vista previa por URL; al cambiar el flyer cambia la URL
+  const v = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7)
+  const images = ev.image_url ? [{ url: v ? `${ev.image_url}?v=${v}` : ev.image_url, alt: `Flyer de ${ev.title}` }] : undefined
   return {
     title: `${ev.title} — Registro`,
     description,
