@@ -17,15 +17,15 @@ const LAYOUTS = {
 }
 
 async function strip(W, H, label) {
-  const pad = Math.round(H * 0.1), labelH = Math.round(H * 0.2), gap = Math.round(H * 0.12)
-  const slotH = H - pad * 2 - labelH - Math.round(H * 0.04)
+  const pad = Math.round(H * 0.07), labelH = Math.round(H * 0.15), gap = Math.round(H * 0.25)
+  const slotH = H - pad * 2 - labelH - Math.round(H * 0.03)
   const slotW = Math.floor((W - pad * 2 - gap * (logos.length - 1)) / logos.length)
   const imgs = await Promise.all(logos.map(f => sharp(f).trim({ threshold: 10 }).resize(slotW, slotH, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true })))
   const svg = Buffer.from(`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
     <rect width="${W}" height="${H}" rx="${Math.round(H * 0.18)}" fill="#ffffff" fill-opacity="0.97"/>
     <text x="${W / 2}" y="${pad + labelH * 0.8}" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="${labelH * 0.85}" letter-spacing="${labelH * 0.18}" fill="#0f5132">${label}</text>
   </svg>`)
-  const y0 = pad + labelH + Math.round(H * 0.04)
+  const y0 = pad + labelH + Math.round(H * 0.03)
   return sharp(svg).composite(imgs.map(({ data, info }, i) => ({
     input: data,
     left: pad + i * (slotW + gap) + Math.round((slotW - info.width) / 2),
