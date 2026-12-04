@@ -26,10 +26,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await getEvent((await params).slug)
   if (!found) return { title: 'Registro' }
   const { ev } = found
+  const description = ev.subtitle ?? undefined
+  const images = ev.image_url ? [{ url: ev.image_url, alt: `Flyer de ${ev.title}` }] : undefined
   return {
     title: `${ev.title} — Registro`,
-    description: ev.subtitle ?? undefined,
-    openGraph: { title: ev.title, description: ev.subtitle ?? undefined, images: ev.image_url ? [ev.image_url] : undefined },
+    description,
+    openGraph: { title: ev.title, description, images, url: `/registro/${ev.slug}` },
+    twitter: { card: 'summary_large_image', title: ev.title, description, images },
   }
 }
 
