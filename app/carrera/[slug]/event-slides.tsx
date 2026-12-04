@@ -532,30 +532,41 @@ export function EventSlides(p: SlidesProps) {
                         {shortPlace && <p className="text-white/80">{shortPlace}</p>}
                       </div>
                     </>
+                  ) : fr ? (
+                    // Evento gratuito: datos a todo lo ancho (el flyer ya trae todo y en celular se ve diminuto)
+                    <div className="flex w-full flex-col gap-4">
+                      <div data-a style={{ ['--i' as string]: 0 }} className="[@media(max-height:740px)]:hidden">
+                        <p className={eyebrow}>El evento</p>
+                        <h2 className={`${h2} mt-1 !text-[1.9rem]`}>Qué te espera.</h2>
+                      </div>
+                      <dl data-a style={{ ['--i' as string]: 1 }} className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl bg-white/[0.05] p-4 ring-1 ring-inset ring-white/10">
+                        <div><dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Fecha</dt><dd className="mt-0.5 text-[15px] font-semibold leading-snug first-letter:uppercase">{dayLine}</dd></div>
+                        {fr.raffle ? <div><dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Rifa</dt><dd className="mt-0.5 text-[15px] font-semibold leading-snug first-letter:uppercase">{fr.raffle}</dd></div> : <div />}
+                        <div className="col-span-2"><dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">{timeLabel}</dt><dd className="mt-0.5 text-[15px] font-semibold leading-snug whitespace-pre-line">{timeValue.replace(/\. (?=[A-ZÁÉÍÓÚ])/g, '.\n')}</dd></div>
+                        {p.location && <div className="col-span-2"><dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Lugar</dt><dd className="mt-0.5 text-[15px] font-semibold leading-snug">{p.location}{fr.mapsUrl && <a href={fr.mapsUrl} target="_blank" rel="noreferrer" className="ml-1.5 whitespace-nowrap font-normal text-[#ffd60a]">Ver mapa ›</a>}</dd></div>}
+                        <div className="col-span-2"><dt className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Inscripción</dt><dd className="mt-0.5 text-[15px] font-semibold leading-snug text-[#ffd60a] first-letter:uppercase">{fr.entry}</dd></div>
+                      </dl>
+                      {!!fr.sponsors?.length && (
+                        <div data-a style={{ ['--i' as string]: 2 }}>
+                          <p className="mb-1.5 text-center text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Patrocinan</p>
+                          <SponsorLogos list={fr.sponsors} h="h-10" row />
+                        </div>
+                      )}
+                    </div>
                   ) : (
-                    <div className="flex h-full min-h-0 w-full flex-col justify-center gap-3">
-                    <div className="flex min-h-0 flex-1 items-center gap-4">
+                    <>
                       <div data-a style={{ ['--i' as string]: 0 }} className={`flex h-full min-h-0 shrink-0 items-center ${p.flyer ? 'w-[65%]' : 'hidden'}`}>
                         {p.flyer && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={p.flyer} alt={`Cartel de ${p.title}`} className="max-h-full max-w-full rounded-[20px] object-contain object-left shadow-2xl shadow-black/70" />
                         )}
                       </div>
-                      <div data-a style={{ ['--i' as string]: 1 }} className={`flex min-w-0 flex-1 flex-col justify-center ${fr?.sponsors?.length ? 'gap-2.5' : 'gap-4'}`}>
+                      <div data-a style={{ ['--i' as string]: 1 }} className="flex min-w-0 flex-1 flex-col justify-center gap-4">
                         <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Fecha</p><p className="text-[17px] font-semibold leading-tight">{dayLine}</p></div>
                         <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">{timeLabel}</p><p className="text-[17px] font-semibold leading-tight">{timeValue}</p></div>
-                        {p.location && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Lugar</p><p className="text-[15px] font-semibold leading-tight">{p.location}</p>{fr?.mapsUrl && <a href={fr.mapsUrl} target="_blank" rel="noreferrer" className="text-[14px] text-[#ffd60a]">Ver mapa ›</a>}</div>}
-                        {fr && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Inscripción</p><p className="text-[15px] font-semibold leading-tight first-letter:uppercase">{fr.entry}</p></div>}
-                        {fr?.raffle && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Rifa</p><p className="text-[15px] font-semibold leading-tight first-letter:uppercase">{fr.raffle}</p></div>}
+                        {p.location && <div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/45">Lugar</p><p className="text-[15px] font-semibold leading-tight">{p.location}</p></div>}
                       </div>
-                    </div>
-                    {!!fr?.sponsors?.length && (
-                      <div data-a style={{ ['--i' as string]: 2 }} className="shrink-0">
-                        <p className="mb-1 text-center text-[10px] font-semibold uppercase tracking-[0.16em] text-white/45">Patrocinan</p>
-                        <SponsorLogos list={fr.sponsors} h="h-9" row />
-                      </div>
-                    )}
-                    </div>
+                    </>
                   )}
                 </div>
                 <div className="es-scroll relative flex h-full items-center overflow-y-auto px-6 pb-[270px] pt-16 max-md:hidden md:px-12 md:pb-[256px]">
