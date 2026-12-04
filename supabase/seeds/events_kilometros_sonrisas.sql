@@ -19,7 +19,7 @@ begin
     select v_org, v_user, o.name, 'Organizador', true, true from public.organizations o where o.id = v_org;
   end if;
 
-  insert into public.events (organization_id, slug, title, subtitle, organizer, description, event_date, location, price, currency, capacity, folio_prefix, packages,
+  insert into public.events (organization_id, slug, title, subtitle, organizer, description, event_date, location, price, currency, capacity, folio_prefix, packages, image_url,
                              schedule_note, entry_note, raffle_note, maps_url, contact_note)
   values (v_org, 'kilometros-de-sonrisas', 'Kilómetros de Sonrisas 2026',
     'Primera edición · Colecta de juguetes para hogares y hospitales de Manzanillo',
@@ -29,6 +29,7 @@ begin
     '2026-12-20 06:15:00-06', 'Unidad Deportiva 5 de Mayo, Manzanillo, Colima',
     1, 'mxn', 500, 'KS',
     '[{"name":"Registro","price":0,"kind":"race","includes":[]}]'::jsonb,
+    '/events/kilometros-de-sonrisas.jpg',  -- flyer oficial; el logo va en kilometros-de-sonrisas-logo.png
     'Llegada y colecta: 6:15 a. m. Reto: 7:00 a 8:00 a. m.',
     'un juguete nuevo, no bélico y sin pilas',
     'más de 15 premios',
@@ -36,7 +37,7 @@ begin
     null)  -- contact_note: contacto del evento (pendiente)
   on conflict (slug) do update set
     title = excluded.title, subtitle = excluded.subtitle, organizer = excluded.organizer, description = excluded.description,
-    event_date = excluded.event_date, location = excluded.location, capacity = excluded.capacity, folio_prefix = excluded.folio_prefix,
+    event_date = excluded.event_date, location = excluded.location, capacity = excluded.capacity, folio_prefix = excluded.folio_prefix, image_url = excluded.image_url,
     schedule_note = excluded.schedule_note, entry_note = excluded.entry_note, raffle_note = excluded.raffle_note,
     maps_url = coalesce(excluded.maps_url, events.maps_url), contact_note = coalesce(excluded.contact_note, events.contact_note)
   where events.organization_id = excluded.organization_id;

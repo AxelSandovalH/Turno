@@ -447,6 +447,11 @@ export function EventSlides(p: SlidesProps) {
                 <div className={`pointer-events-none absolute inset-x-0 bottom-0 h-[72%] bg-gradient-to-t from-[#070907]/95 via-[#070907]/60 to-transparent transition-opacity duration-300 md:h-1/2 md:via-transparent md:opacity-100 ${kb ? 'opacity-100' : 'opacity-0'}`} />
                 <div style={{ ['--hb' as string]: `${kb ? 150 + kbInset : 300}px` }} className="absolute inset-x-0 bottom-[var(--hb)] px-6 text-center transition-[bottom] duration-300 ease-out md:inset-0 md:flex md:items-center md:justify-center md:pb-44">
                   <div className="relative mx-auto max-w-4xl pb-3 md:pb-0">
+                    {/* Evento gratuito sin fotos: el logo oficial encabeza la portada */}
+                    {fr && !p.gallery.length && p.flyer && !kb && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img data-a style={{ ['--i' as string]: 0 }} src={logo && !logoFailed ? logo : p.flyer} onError={() => setLogoFailed(true)} alt={`Logo de ${p.title}`} className="mx-auto mb-5 h-44 w-auto rounded-[24px] shadow-2xl shadow-black/60 md:mb-6 md:h-56" />
+                    )}
                     {p.organizer && !kb && <p data-a style={{ ['--i' as string]: 0 }} className="text-[12px] font-semibold uppercase tracking-[0.22em] text-[#ffd60a] md:text-[13px]">{p.organizer}</p>}
                     <h1 data-a style={{ ['--i' as string]: 1 }} className={`font-semibold leading-[.95] tracking-[-0.05em] ${kb ? 'text-[2.6rem]' : 'mt-1 text-[3.6rem] md:mt-4 md:text-[clamp(3.6rem,13vw,9.5rem)]'}`}>{p.title}</h1>
                     {p.subtitle && !kb && <p data-a style={{ ['--i' as string]: 2 }} className="mx-auto mt-4 max-w-xl text-xl text-white/80 max-md:hidden md:text-2xl">{p.subtitle}</p>}
