@@ -38,7 +38,10 @@ begin
     -- Logos en public/events/sponsors (franja del flyer: node scripts/sponsor-strip.mjs)
     '[{"name":"Careaga Group","logo":"/events/sponsors/careaga.png"},
       {"name":"Transportes Santana","logo":"/events/sponsors/transportes-santana.png"},
-      {"name":"Mantra Raves","logo":"/events/sponsors/mantra-raves.png"}]'::jsonb)
+      {"name":"Mantra Raves","logo":"/events/sponsors/mantra-raves.png"},
+      {"name":"Auto Express Toscano","logo":"/events/sponsors/auto-express-toscano.png"},
+      {"name":"Mazda Manzanillo","logo":"/events/sponsors/mazda-manzanillo.png"},
+      {"name":"ArtExpress","logo":"/events/sponsors/artexpress.png"}]'::jsonb)
   on conflict (slug) do update set
     title = excluded.title, subtitle = excluded.subtitle, organizer = excluded.organizer, description = excluded.description,
     event_date = excluded.event_date, location = excluded.location, capacity = excluded.capacity, folio_prefix = excluded.folio_prefix, image_url = excluded.image_url,
