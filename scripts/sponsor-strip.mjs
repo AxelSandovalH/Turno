@@ -14,7 +14,8 @@ if (!out || !logos.length) { console.error('Uso: node scripts/sponsor-strip.mjs 
 const ASSETS = 'scripts/assets/kilometros-de-sonrisas'
 // Coordenadas en pixeles de cada base: franja centrada entre top y bottom
 const LAYOUTS = {
-  flyer: { base: `${ASSETS}/flyer-base.jpg`, top: 2015, bottom: 2215, width: 0.84, file: 'Kilometros-de-Sonrisas-flyer.jpg' },
+  // Flyer: logos sin franja, sobre la nieve entre el oso y el tren (debajo de "Organizan")
+  flyer: { base: `${ASSETS}/flyer-base.jpg`, snow: { left: 545, right: 1200, top: 2012, bottom: 2232, cols: 3 }, file: 'Kilometros-de-Sonrisas-flyer.jpg' },
   historia: { base: `${ASSETS}/historia-base.jpg`, top: 1500, bottom: 1650, width: 0.9, file: 'Kilometros-de-Sonrisas-historia.jpg' },
 }
 
@@ -41,11 +42,35 @@ async function strip(W, H, label) {
   })).png().toBuffer()
 }
 
+// Logos sin fondo en una cuadrícula, sobre un velo blanco difuminado que se funde con la nieve
+async function snowLayer(meta, z) {
+  const W = z.right - z.left, H = z.bottom - z.top, cols = Math.min(z.cols, logos.length), rows = Math.ceil(logos.length / cols)
+  const gx = Math.round(W * 0.05), gy = Math.round(H * 0.07), labelH = Math.round(H * 0.09)
+  const slotW = Math.floor((W - gx * (cols - 1)) / cols), slotH = Math.floor((H - labelH - gy * rows) / rows)
+  const blur = 30, veil = await sharp(Buffer.from(`<svg width="${W + blur * 4}" height="${H + blur * 4}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="${blur * 2}" y="${blur * 2}" width="${W}" height="${H + blur * 2}" rx="${blur}" fill="#ffffff" fill-opacity="0.9"/></svg>`)).blur(blur).png().toBuffer()
+  const label = Buffer.from(`<svg width="${W}" height="${labelH}" xmlns="http://www.w3.org/2000/svg"><text x="${W / 2}" y="${labelH * 0.82}" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="${labelH * 0.85}" letter-spacing="${labelH * 0.2}" fill="#0f5132">PATROCINAN</text></svg>`)
+  const imgs = await Promise.all(logos.map(f => sharp(f).trim({ threshold: 10 }).resize(slotW, slotH, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true })))
+  return [
+    { input: veil, left: z.left - blur * 2, top: z.top - blur * 2 },
+    { input: label, left: z.left, top: z.top },
+    ...imgs.map(({ data, info }, i) => {
+      const r = Math.floor(i / cols), inRow = r === rows - 1 ? logos.length - r * cols : cols
+      const x0 = z.left + Math.round(((cols - inRow) * (slotW + gx)) / 2)
+      return { input: data, left: x0 + (i % cols) * (slotW + gx) + Math.round((slotW - info.width) / 2), top: z.top + labelH + gy + r * (slotH + gy) + Math.round((slotH - info.height) / 2) }
+    }),
+  ]
+}
+
 for (const L of Object.values(LAYOUTS)) {
   const meta = await sharp(L.base).metadata()
-  const W = Math.round(meta.width * L.width), H = L.bottom - L.top
-  const band = await strip(W, H, 'PATROCINAN')
-  const img = sharp(L.base).composite([{ input: band, left: Math.round((meta.width - W) / 2), top: L.top }])
+  let layers
+  if (L.snow) layers = await snowLayer(meta, L.snow)
+  else {
+    const W = Math.round(meta.width * L.width), H = L.bottom - L.top
+    layers = [{ input: await strip(W, H, 'PATROCINAN'), left: Math.round((meta.width - W) / 2), top: L.top }]
+  }
+  const img = sharp(L.base).composite(layers)
   const buf = await img.jpeg({ quality: 90, mozjpeg: true }).toBuffer()
   await sharp(buf).toFile(join(out, L.file))
   if (L.file.includes('flyer') && !preview) await sharp(buf).resize({ width: 1200 }).jpeg({ quality: 82, mozjpeg: true }).toFile('public/events/kilometros-de-sonrisas.jpg')
