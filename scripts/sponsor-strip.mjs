@@ -14,9 +14,9 @@ if (!out || !logos.length) { console.error('Uso: node scripts/sponsor-strip.mjs 
 const ASSETS = 'scripts/assets/kilometros-de-sonrisas'
 // Coordenadas en pixeles de cada base: franja centrada entre top y bottom
 const LAYOUTS = {
-  // Flyer: logos sin franja, sobre la nieve entre el oso y el tren (debajo de "Organizan")
-  flyer: { base: `${ASSETS}/flyer-base.jpg`, snow: { left: 545, right: 1200, top: 2012, bottom: 2232, cols: 3 }, file: 'Kilometros-de-Sonrisas-flyer.jpg' },
-  historia: { base: `${ASSETS}/historia-base.jpg`, top: 1500, bottom: 1650, width: 0.9, file: 'Kilometros-de-Sonrisas-historia.jpg' },
+  // Logos sin franja sobre la nieve de abajo. En la historia terminan a 280 px del borde (arriba de la barra de "Responder").
+  flyer: { base: `${ASSETS}/flyer-base.jpg`, snow: { left: 330, right: 1462, top: 1800, bottom: 2190, cols: 3, veil: 0.35 }, file: 'Kilometros-de-Sonrisas-flyer.jpg' },
+  historia: { base: `${ASSETS}/historia-base.jpg`, snow: { left: 90, right: 990, top: 1240, bottom: 1640, cols: 3, veil: 0 }, file: 'Kilometros-de-Sonrisas-historia.jpg' },
 }
 
 async function strip(W, H, label) {
@@ -48,7 +48,7 @@ async function snowLayer(meta, z) {
   const gx = Math.round(W * 0.05), gy = Math.round(H * 0.07), labelH = Math.round(H * 0.09)
   const slotW = Math.floor((W - gx * (cols - 1)) / cols), slotH = Math.floor((H - labelH - gy * rows) / rows)
   const blur = 30, veil = await sharp(Buffer.from(`<svg width="${W + blur * 4}" height="${H + blur * 4}" xmlns="http://www.w3.org/2000/svg">
-    <rect x="${blur * 2}" y="${blur * 2}" width="${W}" height="${H + blur * 2}" rx="${blur}" fill="#ffffff" fill-opacity="0.9"/></svg>`)).blur(blur).png().toBuffer()
+    <rect x="${blur * 2}" y="${blur * 2}" width="${W}" height="${H + blur * 2}" rx="${blur}" fill="#ffffff" fill-opacity="${z.veil ?? 0.9}"/></svg>`)).blur(blur).png().toBuffer()
   const label = Buffer.from(`<svg width="${W}" height="${labelH}" xmlns="http://www.w3.org/2000/svg"><text x="${W / 2}" y="${labelH * 0.82}" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="${labelH * 0.85}" letter-spacing="${labelH * 0.2}" fill="#0f5132">PATROCINAN</text></svg>`)
   const imgs = await Promise.all(logos.map(f => sharp(f).trim({ threshold: 10 }).resize(slotW, slotH, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true })))
   return [
