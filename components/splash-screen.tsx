@@ -13,6 +13,8 @@ export function SplashScreen() {
   const ref = useRef<HTMLDivElement>(null)
   const pathname = usePathname() ?? ''
   const skip = FUNNEL.some(p => pathname === p || pathname.startsWith(`${p}/`))
+  // En las páginas públicas de eventos el crédito de Pacífico (quien desarrolla QuickTurno) aparece bajo el logo
+  const credit = /^\/(registro|carrera)\//.test(pathname)
   // Si la carga empezó en una pantalla del camino de compra, la cortinilla ya cuenta como terminada: sin esto,
   // al navegar después a otra pantalla (p. ej. de /setup a /whatsapp) aparecía el fondo negro y nunca se quitaba
   const [done, setDone] = useState(skip)
@@ -23,7 +25,7 @@ export function SplashScreen() {
     const el = ref.current
     if (!el || skip) return
 
-    const logo = el.querySelector('[data-splash-logo]')
+    const logo = el.querySelectorAll('[data-splash-logo]')
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -51,8 +53,17 @@ export function SplashScreen() {
       className="fixed inset-0 z-[9999] bg-[#0c0c0c] flex items-center justify-center"
       style={{ pointerEvents: 'none' }}
     >
-      <div data-splash-logo style={{ opacity: 0, color: '#ffffff' }}>
-        <TurnoLogo height={100} />
+      <div className="flex flex-col items-center gap-6">
+        <div data-splash-logo style={{ opacity: 0, color: '#ffffff' }}>
+          <TurnoLogo height={100} />
+        </div>
+        {credit && (
+          <div data-splash-logo className="flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.25em] text-white/45" style={{ opacity: 0 }}>
+            un desarrollo de
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/pacifico-logo.png" alt="Pacífico" className="h-4 w-auto opacity-80" />
+          </div>
+        )}
       </div>
     </div>
   )
