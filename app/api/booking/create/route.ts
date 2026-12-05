@@ -32,6 +32,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'El número de WhatsApp no es válido' }, { status: 400 })
   }
 
+  // Respuestas del cliente en un formulario propio (p. ej. el sitio de un negocio). Texto libre, acotado.
+  const customerNotes = typeof body?.notes === 'string' ? body.notes.trim().slice(0, 1000) : ''
+
   const db = createServiceClient()
 
   const { data: org } = await db
@@ -125,6 +128,7 @@ export async function POST(req: Request) {
     : null
   if (needsProperty && !property) return NextResponse.json({ error: 'No encontramos esa propiedad. Revisa que tu WhatsApp sea el registrado.' }, { status: 400 })
 
+  const propertyNote = property && deadlineAt ? `Propiedad: ${property.name}${property.zone ? ` · ${property.zone}` : ''} · Entregar antes de las ${body.deadline}` : ''
   const { data: appointment, error: apptError } = await db
     .from('appointments')
     .insert({
@@ -136,7 +140,8 @@ export async function POST(req: Request) {
       starts_at: startsAt.toISOString(),
       ends_at: endsAt.toISOString(),
       status: 'confirmed',
-      ...(property && deadlineAt ? { property_id: property.id, deadline_at: deadlineAt.toISOString(), notes: `Propiedad: ${property.name}${property.zone ? ` · ${property.zone}` : ''} · Entregar antes de las ${body.deadline}` } : {}),
+      ...(property && deadlineAt ? { property_id: property.id, deadline_at: deadlineAt.toISOString() } : {}),
+      ...(propertyNote || customerNotes ? { notes: [propertyNote, customerNotes].filter(Boolean).join('\n') } : {}),
     })
     .select('id')
     .single()
@@ -156,6 +161,7 @@ export async function POST(req: Request) {
   const localTime = format(toZonedTime(startsAt, org.timezone), "EEEE d 'de' MMMM 'a las' h:mm a", { timeZone: org.timezone, locale: es })
   const creds = { instance: org.ultramsg_instance, token: org.ultramsg_token }
   const propertyLine = property ? `\n🏠 ${property.name}${property.zone ? ` (${property.zone})` : ''} · entregar antes de las ${body.deadline}` : ''
+  const notesLine = customerNotes ? `\n📝 ${customerNotes}` : ''
 
   // Anticipo requerido: la cita ya bloqueó el horario — se confirma al pagar
   if (org.deposit_enabled && Number(org.deposit_amount) > 0) {
@@ -181,7 +187,7 @@ export async function POST(req: Request) {
       if (org.whatsapp_number) {
         await sendMessage(
           `${org.whatsapp_number}@c.us`,
-          `📅 *Nueva cita desde la página de reservas*\n👤 ${customer_name} (${phone})\n💆 ${service.name} con ${staff.name}\n🕐 ${localTime}${propertyLine}\n⏳ Esperando anticipo del cliente`,
+          `📅 *Nueva cita desde la página de reservas*\n👤 ${customer_name} (${phone})\n💆 ${service.name} con ${staff.name}\n🕐 ${localTime}${propertyLine}${notesLine}\n⏳ Esperando anticipo del cliente`,
           creds
         ).catch(() => {})
       }
@@ -197,7 +203,7 @@ export async function POST(req: Request) {
   if (org.whatsapp_number) {
     await sendMessage(
       `${org.whatsapp_number}@c.us`,
-      `📅 *Nueva cita desde la página de reservas*\n👤 ${customer_name} (${phone})\n💆 ${service.name} con ${staff.name}\n🕐 ${localTime}${propertyLine}`,
+      `📅 *Nueva cita desde la página de reservas*\n👤 ${customer_name} (${phone})\n💆 ${service.name} con ${staff.name}\n🕐 ${localTime}${propertyLine}${notesLine}`,
       creds
     ).catch(() => {})
   }
