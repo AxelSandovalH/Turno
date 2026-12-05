@@ -14,9 +14,9 @@ if (!out || !logos.length) { console.error('Uso: node scripts/sponsor-strip.mjs 
 const ASSETS = 'scripts/assets/kilometros-de-sonrisas'
 // Coordenadas en pixeles de cada base: franja centrada entre top y bottom
 const LAYOUTS = {
-  // Logos sin franja sobre la nieve de abajo. En la historia terminan a 280 px del borde (arriba de la barra de "Responder").
-  flyer: { base: `${ASSETS}/flyer-base.jpg`, snow: { left: 330, right: 1462, top: 1800, bottom: 2190, cols: 3, veil: 0.35 }, file: 'Kilometros-de-Sonrisas-flyer.jpg' },
-  historia: { base: `${ASSETS}/historia-base.jpg`, snow: { left: 90, right: 990, top: 1240, bottom: 1640, cols: 3, veil: 0 }, file: 'Kilometros-de-Sonrisas-historia.jpg' },
+  // Logos sin franja entre el oso y el tren, debajo de "Organizan". En la historia terminan a 220 px del borde (arriba de la barra de "Responder").
+  flyer: { base: `${ASSETS}/flyer-base.jpg`, snow: { left: 530, right: 1215, top: 2008, bottom: 2236 }, file: 'Kilometros-de-Sonrisas-flyer.jpg' },
+  historia: { base: `${ASSETS}/historia-base.jpg`, snow: { left: 375, right: 800, top: 1497, bottom: 1700, last: { left: 375, right: 670 } }, file: 'Kilometros-de-Sonrisas-historia.jpg' },
 }
 
 async function strip(W, H, label) {
@@ -42,24 +42,60 @@ async function strip(W, H, label) {
   })).png().toBuffer()
 }
 
-// Logos sin fondo en una cuadrícula, sobre un velo blanco difuminado que se funde con la nieve
+// Logos sin fondo en filas justificadas (cada fila ocupa todo el ancho), sobre un velo blanco que se funde con la nieve
 async function snowLayer(meta, z) {
-  const W = z.right - z.left, H = z.bottom - z.top, cols = Math.min(z.cols, logos.length), rows = Math.ceil(logos.length / cols)
-  const gx = Math.round(W * 0.05), gy = Math.round(H * 0.07), labelH = Math.round(H * 0.09)
-  const slotW = Math.floor((W - gx * (cols - 1)) / cols), slotH = Math.floor((H - labelH - gy * rows) / rows)
-  const blur = 30, veil = await sharp(Buffer.from(`<svg width="${W + blur * 4}" height="${H + blur * 4}" xmlns="http://www.w3.org/2000/svg">
-    <rect x="${blur * 2}" y="${blur * 2}" width="${W}" height="${H + blur * 2}" rx="${blur}" fill="#ffffff" fill-opacity="${z.veil ?? 0.9}"/></svg>`)).blur(blur).png().toBuffer()
+  const W = z.right - z.left, H = z.bottom - z.top
+  const labelH = Math.round(H * 0.075), gy = Math.round(H * 0.045), gx = Math.round(W * 0.04)
+  // Velo blanco radial: se desvanece hacia los bordes, sin orillas marcadas
+  const vw = Math.round(W * 1.35), vh = Math.round(H * 1.6), op = z.veil ?? 0.92
+  const veil = Buffer.from(`<svg width="${vw}" height="${vh}" xmlns="http://www.w3.org/2000/svg"><defs><radialGradient id="g" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#fff" stop-opacity="${op}"/><stop offset="0.6" stop-color="#fff" stop-opacity="${op}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="${vw / 2}" cy="${vh / 2}" rx="${vw / 2}" ry="${vh / 2}" fill="url(#g)"/></svg>`)
   const label = Buffer.from(`<svg width="${W}" height="${labelH}" xmlns="http://www.w3.org/2000/svg"><text x="${W / 2}" y="${labelH * 0.82}" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="${labelH * 0.85}" letter-spacing="${labelH * 0.2}" fill="#0f5132">PATROCINAN</text></svg>`)
-  const imgs = await Promise.all(logos.map(f => sharp(f).trim({ threshold: 10 }).resize(slotW, slotH, { fit: 'inside' }).png().toBuffer({ resolveWithObject: true })))
-  return [
-    { input: veil, left: z.left - blur * 2, top: z.top - blur * 2 },
-    { input: label, left: z.left, top: z.top },
-    ...imgs.map(({ data, info }, i) => {
-      const r = Math.floor(i / cols), inRow = r === rows - 1 ? logos.length - r * cols : cols
-      const x0 = z.left + Math.round(((cols - inRow) * (slotW + gx)) / 2)
-      return { input: data, left: x0 + (i % cols) * (slotW + gx) + Math.round((slotW - info.width) / 2), top: z.top + labelH + gy + r * (slotH + gy) + Math.round((slotH - info.height) / 2) }
-    }),
-  ]
+
+  const trimmed = await Promise.all(logos.map(f => sharp(f).trim({ threshold: 10 }).png().toBuffer({ resolveWithObject: true })))
+  // Los logos cuadrados se ven más chicos que los anchos a la misma altura: se les da un poco más de alto
+  const items = trimmed.map(({ data, info }) => { const a = info.width / info.height; return { data, a, k: Math.min(1.3, Math.max(0.8, Math.pow(2 / a, 0.3))) } })
+  const n = items.length, avail = H - labelH - gy
+  // Prueba todas las formas de partir la lista (en orden) en 1 a 3 filas y se queda con la que da el logo más chico más grande
+  // (todos parejos y visibles). z.last: ancho libre de la última fila cuando algo la estorba (el tren en la historia)
+  let best = null
+  const tryRows = rows => {
+    const rowH = (avail - gy * (rows.length - 1)) / rows.length
+    let area = 0, min = Infinity
+    const sized = rows.map((r, ri) => {
+      const zone = ri === rows.length - 1 && rows.length > 1 && z.last ? z.last : z, RW = zone.right - zone.left
+      const maxK = Math.max(...r.map(i => items[i].k)), sumW = r.reduce((s, i) => s + items[i].a * items[i].k, 0)
+      const h = Math.min(rowH / maxK, (RW - gx * (r.length - 1)) / sumW)
+      r.forEach(i => { const hh = h * items[i].k; area += hh * hh * items[i].a })
+      min = Math.min(min, h)
+      return { r, h, zone }
+    })
+    const score = min * 1e6 + area
+    if (!best || score > best.score) best = { score, sized, rowH }
+  }
+  for (let c1 = 1; c1 <= n; c1++) {
+    if (c1 === n) tryRows([[...Array(n).keys()]])
+    for (let c2 = c1 + 1; c2 <= n; c2++) {
+      const r1 = [...Array(c1).keys()], r2 = [...Array(c2 - c1).keys()].map(i => i + c1), r3 = [...Array(n - c2).keys()].map(i => i + c2)
+      tryRows(r3.length ? [r1, r2, r3] : [r1, r2])
+    }
+  }
+  const layers = []
+  let y = z.top + labelH + gy
+  for (const { r, h, zone } of best.sized) {
+    const RW = zone.right - zone.left
+    const ws = r.map(i => Math.round(items[i].a * h * items[i].k)), total = ws.reduce((s, w) => s + w, 0) + gx * (r.length - 1)
+    const free = RW - total, gap = gx + (r.length > 1 ? Math.min(free / (r.length - 1), gx * 2) : 0)
+    let x = zone.left + Math.round((RW - (total - gx * (r.length - 1) + gap * (r.length - 1))) / 2)
+    for (const [j, i] of r.entries()) {
+      const hh = Math.round(h * items[i].k), buf = await sharp(items[i].data).resize(ws[j], hh, { fit: 'inside' }).png().toBuffer()
+      layers.push({ input: buf, left: Math.round(x), top: Math.round(y + (best.rowH - hh) / 2) })
+      x += ws[j] + gap
+    }
+    y += best.rowH + gy
+  }
+  return [{ input: veil, left: z.left - Math.round((vw - W) / 2), top: z.top - Math.round((vh - H) / 2) }, { input: label, left: z.left, top: z.top }, ...layers]
 }
 
 for (const L of Object.values(LAYOUTS)) {

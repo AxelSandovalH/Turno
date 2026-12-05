@@ -41,7 +41,8 @@ begin
       {"name":"Mantra Raves","logo":"/events/sponsors/mantra-raves.png"},
       {"name":"Auto Express Toscano","logo":"/events/sponsors/auto-express-toscano.png"},
       {"name":"Mazda Manzanillo","logo":"/events/sponsors/mazda-manzanillo.png"},
-      {"name":"ArtExpress","logo":"/events/sponsors/artexpress.png"}]'::jsonb)
+      {"name":"ArtExpress","logo":"/events/sponsors/artexpress.png"},
+      {"name":"Laboratorio de Tecnología Dental Manzanillo","logo":"/events/sponsors/laboratorio-dental-manzanillo.png"}]'::jsonb)
   on conflict (slug) do update set
     title = excluded.title, subtitle = excluded.subtitle, organizer = excluded.organizer, description = excluded.description,
     event_date = excluded.event_date, location = excluded.location, capacity = excluded.capacity, folio_prefix = excluded.folio_prefix, image_url = excluded.image_url,
