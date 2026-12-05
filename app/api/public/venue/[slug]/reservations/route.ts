@@ -44,5 +44,5 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     name: b.name, phone: b.phone, email: b.email, occasion: b.occasion, notes: b.notes, lang: b.lang === 'en' ? 'en' : 'es', source: 'web',
   })
   if (!r.ok) return json(req, { error: r.error, error_en: r.error_en }, { status: r.status, origins })
-  return json(req, { ok: true, code: r.code, token: r.token, status: r.status, zone: r.zone }, { status: 201, origins })
+  return json(req, { ok: true, code: r.code, token: r.token, status: r.status, zone: r.zone, ...(r.checkout_url ? { checkout_url: r.checkout_url } : {}) }, { status: 201, origins })
 }

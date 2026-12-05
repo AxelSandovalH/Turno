@@ -10,6 +10,7 @@ import { markOrderPaid } from '@/lib/orders'
 import { activatePrepaid } from '@/lib/billing'
 import { handleDepositPaid } from '@/lib/deposits'
 import { markEventRegistrationPaid } from '@/lib/events-paid'
+import { handleCoverSession } from '@/lib/venue/cover'
 import { isPlanKey, isPrepaidMonths } from '@/lib/plans'
 import type Stripe from 'stripe'
 
@@ -34,6 +35,12 @@ export async function POST(req: Request) {
       if (session.metadata?.type === 'deposit') {
         const appointmentId = session.metadata.appointment_id
         if (appointmentId) await handleDepositPaid(db, appointmentId)
+        break
+      }
+
+      // Cover de una noche del venue (p. ej. Año Nuevo): la reserva queda confirmada
+      if (session.metadata?.type === 'venue_cover') {
+        await handleCoverSession(db, session, 'completed')
         break
       }
 
@@ -115,6 +122,12 @@ export async function POST(req: Request) {
     }
 
     // OXXO y transferencia SPEI se confirman horas o días después de generar la referencia
+    case 'checkout.session.expired': {
+      const session = event.data.object as Stripe.Checkout.Session
+      if (session.metadata?.type === 'venue_cover') await handleCoverSession(db, session, 'expired')
+      break
+    }
+
     case 'checkout.session.async_payment_succeeded': {
       const session = event.data.object as Stripe.Checkout.Session
       if (session.metadata?.type === 'prepaid') await handlePrepaidPaid(session)
