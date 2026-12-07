@@ -14,6 +14,16 @@ const CUR_NEXT = arrowCursor('M21 28h14m-6-7 7 7-7 7')
 const CUR_PREV = arrowCursor('M35 28H21m6-7-7 7 7 7')
 const DOCK_FIELD = 'h-12 w-full rounded-full bg-white/10 px-5 text-[16px] text-white outline-none ring-1 ring-inset ring-white/15 transition placeholder:text-white/40 focus:bg-white/[0.14] focus:ring-2 focus:ring-[#ffd60a]'
 const digits = (v: string) => v.replace(/\D/g, '').length
+// Los navegadores embebidos de Instagram/Facebook/TikTok/Line no exponen
+// window.visualViewport de forma confiable (o no disparan sus eventos al
+// abrir el teclado) — el hack de teclado de abajo depende por completo de
+// eso, así que ahí el formulario se ve "mochado" (teclado tapando el campo,
+// sin poder hacer scroll porque la página está bloqueada). En esos navegadores
+// se usa scroll nativo normal en vez del layout tipo historia bloqueado.
+function isFlakyInAppBrowser() {
+  if (typeof navigator === 'undefined') return false
+  return /Instagram|FBAN|FBAV|FB_IAB|Line\//i.test(navigator.userAgent)
+}
 export interface SlidesProps {
   slug: string; title: string; subtitle: string | null; organizer: string | null; description: string | null
   when: string; time: string; location: string | null; fromLabel: string
@@ -185,6 +195,7 @@ export function EventSlides(p: SlidesProps) {
   }, [p.gallery.length])
 
   useEffect(() => {
+    if (isFlakyInAppBrowser()) return
     const vv = window.visualViewport
     if (!vv) return
     baseH.current = Math.max(window.innerHeight, vv.height)
@@ -225,6 +236,7 @@ export function EventSlides(p: SlidesProps) {
 
   // La página nunca se desplaza: iOS mueve el viewport visual y el contenedor lo sigue, sin forzar el scroll
   useEffect(() => {
+    if (isFlakyInAppBrowser()) return // deja scroll nativo — ver isFlakyInAppBrowser arriba
     const h = document.documentElement, b = document.body
     const prev = [h.style.overflow, b.style.overflow, h.style.overscrollBehavior, b.style.cssText]
     h.style.overflow = 'hidden'; b.style.overflow = 'hidden'; h.style.overscrollBehavior = 'none'
