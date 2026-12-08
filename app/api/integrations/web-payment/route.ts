@@ -5,6 +5,7 @@ import { sendMessage } from '@/lib/ultramsg'
 import { waId } from '@/lib/payment-links'
 import { detectLanguage } from '@/lib/language'
 import { staffCanDo } from '@/lib/staff-services'
+import { STRIPE_IMPORT_NOTE } from '@/lib/network-stripe'
 import { addMinutes } from 'date-fns'
 import { fromZonedTime } from 'date-fns-tz'
 
@@ -43,6 +44,9 @@ export async function POST(req: Request) {
   const currency = clean(b.currency, 3).toLowerCase() === 'mxn' ? 'mxn' : 'usd'
   const paid = num(b.paid_amount), total = b.total_amount != null ? num(b.total_amount) : null
   const stripeUrl = /^https:\/\/dashboard\.stripe\.com\//.test(clean(b.stripe_url, 300)) ? clean(b.stripe_url, 300) : null
+
+  // Si este pago ya se había leído de Stripe (con menos datos), el aviso del sitio lo reemplaza y sigue su flujo normal
+  await db.from('web_bookings').delete().eq('organization_id', org.id).eq('payment_ref', ref).eq('notes', STRIPE_IMPORT_NOTE)
 
   const { data: row, error } = await db.from('web_bookings').insert({
     organization_id: org.id, source: clean(b.source, 60) || 'web', payment_ref: ref, service_name: service,

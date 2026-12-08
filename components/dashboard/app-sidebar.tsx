@@ -15,6 +15,7 @@ import {
 import { TurnoLogo } from '@/components/ui/turno-logo'
 import { staffLabel as getStaffLabel, customerLabel as getCustomerLabel, staffIcon } from '@/lib/business-type'
 import { getProfile } from '@/lib/profiles/registry'
+import { networkFor, siteLogo } from '@/lib/network'
 import type { Organization } from '@/types/database'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -92,6 +93,8 @@ export function AppSidebar({ organization }: { organization: Organization }) {
   })
 
   const pathname = usePathname()
+  // Negocios con varios sitios (CMC): calendario de toda la red y un módulo por sitio, arriba del menú
+  const network = networkFor(organization.slug)
   const router   = useRouter()
   const supabase = createClient()
 
@@ -335,6 +338,31 @@ export function AppSidebar({ organization }: { organization: Organization }) {
 
       {/* Nav — se oculta mientras buscas */}
       <SidebarContent className="px-2 py-3">
+        {network && !query.trim() && (
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu className="gap-0.5">
+                <SidebarMenuItem>
+                  <SidebarMenuButton render={<Link href="/red" />} isActive={pathname === '/red'} className="text-[13px] font-semibold h-10 rounded-lg">
+                    <CalendarRange className="h-4 w-4 shrink-0" />
+                    <span>Calendario operativo</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+                <p className="px-2 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--muted-foreground)]">Sitios</p>
+                {network.sites.map(s => (
+                  <SidebarMenuItem key={s.key}>
+                    <SidebarMenuButton render={<Link href={`/red/${s.key}`} />} isActive={pathname === `/red/${s.key}`} className="text-[13px] font-medium h-9 rounded-lg">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={siteLogo(s.key)} alt="" className="h-5 w-5 shrink-0 rounded bg-white object-contain" />
+                      <span className="truncate">{s.name}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+                <p className="px-2 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--muted-foreground)]">Operación</p>
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
