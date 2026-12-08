@@ -16,6 +16,7 @@ import { DemoGenerator } from '@/components/landing/demo-generator'
 import { WhatsAppLink } from '@/components/landing/whatsapp-link'
 import { SITE } from '@/lib/site'
 import { Testimonials } from '@/components/landing/testimonials'
+import { EventManager } from '@/components/landing/event-manager'
 import { BotVideo } from '@/components/landing/bot-video'
 import type { LandingVariant } from '@/lib/landing-variants'
 import { WhatsAppFloat } from '@/components/landing/whatsapp-float'
@@ -373,6 +374,9 @@ export function LandingPage({ variant }: { variant?: LandingVariant }) {
 
       {/* Segmentos — un solo panel por giro en vez de 7 columnas de bullets */}
       {!variant && <SegmentShowcase t={t} isDay={isDay} />}
+
+      {/* Eventos hechos con QuickTurno */}
+      {!variant && <EventManager t={t} />}
 
       {/* Pricing */}
       <section id="pricing" style={{ borderTop: `1px solid ${t.border}` }}>
