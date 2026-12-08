@@ -45,18 +45,18 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
   const from = format(days[0], 'yyyy-MM-dd'), to = format(days[days.length - 1], 'yyyy-MM-dd')
 
   const db = createServiceClient()
-  const [web, appts, undated] = await Promise.all([
+  const [web, appts, undated, paidOnly] = await Promise.all([
     db.from('web_bookings').select('source, service_name, customer_name, booking_date, booking_time, status, notes, paid_amount')
       .eq('organization_id', organization.id).neq('status', 'cancelled').gte('booking_date', from).lte('booking_date', to),
     db.from('appointments').select('starts_at, notes, customer:customers(name), service:services(name)')
       .eq('organization_id', organization.id).neq('status', 'cancelled')
       .gte('starts_at', fromZonedTime(`${from}T00:00:00`, tz).toISOString()).lte('starts_at', fromZonedTime(`${to}T23:59:59`, tz).toISOString()),
     db.from('web_bookings').select('id', { count: 'exact', head: true }).eq('organization_id', organization.id).eq('status', 'pending').is('booking_date', null),
-  ])
-  // Cobros sin fecha de servicio: se ven el día en que se pagaron
-  const paidOnly = await db.from('web_bookings').select('source, service_name, customer_name, created_at')
+    // Cobros sin fecha de servicio: se ven el día en que se pagaron
+    db.from('web_bookings').select('source, service_name, customer_name, created_at')
     .eq('organization_id', organization.id).neq('status', 'cancelled').is('booking_date', null)
-    .gte('created_at', fromZonedTime(`${from}T00:00:00`, tz).toISOString()).lte('created_at', fromZonedTime(`${to}T23:59:59`, tz).toISOString())
+    .gte('created_at', fromZonedTime(`${from}T00:00:00`, tz).toISOString()).lte('created_at', fromZonedTime(`${to}T23:59:59`, tz).toISOString()),
+  ])
 
   const items: Item[] = [
     ...(web.data ?? []).map(r => {

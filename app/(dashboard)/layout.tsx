@@ -4,23 +4,11 @@ import { SetupNudge } from '@/components/dashboard/setup-nudge'
 import { getSetupProgress } from '@/lib/setup/progress'
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { ThemeSwitch } from '@/components/ui/theme-switch'
-import { createClient } from '@/lib/supabase/server'
+import { getSessionContext } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase/service'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-
-  let organization = null
-  if (user?.user_metadata?.organization_id) {
-    const service = createServiceClient()
-    const { data } = await service
-      .from('organizations')
-      .select('*')
-      .eq('id', user.user_metadata.organization_id)
-      .single()
-    organization = data
-  }
+  const { organization } = await getSessionContext()
 
   const status = organization?.subscription_status ?? 'trialing'
   // Mientras le falte configurar algo, el panel le recuerda (de forma llamativa) que la IA lo ayuda a terminar

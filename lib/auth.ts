@@ -1,25 +1,23 @@
+import { cache } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import type { Organization } from '@/types/database'
 
-export async function requireOrganization(): Promise<{ user: { id: string; user_metadata: Record<string, string> }; organization: Organization }> {
+/** Sesión y negocio, leídos UNA vez por petición: el marco del panel y la página comparten el resultado. */
+export const getSessionContext = cache(async () => {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
+  const organizationId = user?.user_metadata?.organization_id
+  if (!organizationId) return { user, organization: null }
+  const { data: organization } = await createServiceClient().from('organizations').select('*').eq('id', organizationId).single()
+  return { user, organization }
+})
 
-  if (!user) redirect('/login')
+export async function requireOrganization(): Promise<{ user: { id: string; user_metadata: Record<string, string> }; organization: Organization }> {
+  const { user, organization } = await getSessionContext()
 
-  const organizationId = user.user_metadata?.organization_id
-  if (!organizationId) redirect('/login')
-
-  const service = createServiceClient()
-  const { data: organization } = await service
-    .from('organizations')
-    .select('*')
-    .eq('id', organizationId)
-    .single()
-
-  if (!organization) redirect('/login')
+  if (!user || !organization) redirect('/login')
   if (organization.subscription_status !== 'active') redirect('/payment')
 
   return { user: user as { id: string; user_metadata: Record<string, string> }, organization }
