@@ -414,7 +414,7 @@ export function AppSidebar({ organization }: { organization: Organization }) {
                       </SidebarMenuButton>
                     ) : (
                     <SidebarMenuButton
-                      render={<Link href={href} />}
+                      render={<Link href={network && id === 'appointments' ? `${href}?view=calendar` : href} />}
                       isActive={pathname?.startsWith(href) ?? false}
                       className="text-[13px] font-medium h-9 rounded-lg"
                     >

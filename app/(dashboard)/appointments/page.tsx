@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { redirect } from 'next/navigation'
+import { networkFor } from '@/lib/network'
 import { format, startOfMonth, endOfMonth } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { fromZonedTime, toZonedTime } from 'date-fns-tz'
@@ -20,14 +21,17 @@ interface Props {
 }
 
 export default async function AppointmentsPage({ searchParams }: Props) {
-  const { view = 'calendar', date } = await searchParams
+  const params = await searchParams
+  const { view = 'calendar', date } = params
 
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
   // Negocios de pedidos y delivery no usan agenda: su pantalla principal es Pedidos
-  const { data: orgType } = await createServiceClient().from('organizations').select('business_type').eq('id', user.user_metadata?.organization_id).single()
+  const { data: orgType } = await createServiceClient().from('organizations').select('business_type, slug').eq('id', user.user_metadata?.organization_id).single()
+  // Red de sitios (CMC): al abrir el panel se llega al calendario operativo; Citas se abre desde el menú (?view=)
+  if (!params.view && !params.date && networkFor(orgType?.slug)) redirect('/red')
   if (orgType && !hasCapability(orgType.business_type, 'appointments')) {
     redirect(hasCapability(orgType.business_type, 'reservations') ? '/reservas' : hasCapability(orgType.business_type, 'events') ? '/inscritos' : hasCapability(orgType.business_type, 'lab-orders') ? '/lab/orders' : '/orders')
   }

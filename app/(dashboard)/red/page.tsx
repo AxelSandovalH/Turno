@@ -6,6 +6,7 @@ import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMont
 import { es } from 'date-fns/locale'
 import { fromZonedTime, toZonedTime } from 'date-fns-tz'
 import { requireOrganization } from '@/lib/auth'
+import { CalendarGrid } from './calendar-grid'
 import { createServiceClient } from '@/lib/supabase/service'
 import { responsibleOf } from '@/lib/network-links'
 import { networkFor, siteForSource, siteLogo } from '@/lib/network'
@@ -77,21 +78,21 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
   ].filter(i => !sitio || i.siteKey === sitio).sort((a, b) => a.time.localeCompare(b.time))
 
   const link = (month_: Date, s = sitio) => `/red?m=${format(month_, 'yyyy-MM')}${s ? `&sitio=${s}` : ''}`
-  const chip = (on: boolean) => `inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs ${on ? 'border-primary bg-primary/10' : 'border-border text-muted-foreground'}`
+  const chip = (on: boolean) => `inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs ${on ? 'border-primary bg-primary/10' : 'border-border text-muted-foreground'}`
 
   return (
-    <div data-wide className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div data-wide className="space-y-2.5 md:space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 md:gap-3">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">Calendario operativo</h1>
-          <p className="text-[13px] text-muted-foreground capitalize">{network.name} · {format(month, 'MMMM yyyy', { locale: es })}</p>
+          <h1 className="text-[18px] font-semibold tracking-tight md:text-[22px]">Calendario operativo</h1>
+          <p className="text-[13px] text-muted-foreground capitalize">{format(month, 'MMMM yyyy', { locale: es })}<span className="max-md:hidden"> · {network.name}</span></p>
         </div>
-        <div className="flex flex-wrap gap-2 text-sm">
-          <Link href="/red/links" className="rounded-lg border border-border px-3 py-1.5 font-medium">+ Link de pago</Link>
-          <form action={sync}><button className="rounded-lg bg-violet-600 px-3 py-1.5 font-medium text-white">Sincronizar con Stripe</button></form>
-          <Link href={link(addMonths(month, -1))} className="rounded-lg border border-border px-3 py-1.5">‹ Anterior</Link>
+        <div className="flex items-center gap-1.5 text-sm max-md:w-full">
+          <Link href={link(addMonths(month, -1))} aria-label="Mes anterior" className="rounded-lg border border-border px-3 py-1.5">‹</Link>
           <Link href={sitio ? `/red?sitio=${sitio}` : '/red'} className="rounded-lg border border-border px-3 py-1.5">Hoy</Link>
-          <Link href={link(addMonths(month, 1))} className="rounded-lg border border-border px-3 py-1.5">Siguiente ›</Link>
+          <Link href={link(addMonths(month, 1))} aria-label="Mes siguiente" className="rounded-lg border border-border px-3 py-1.5">›</Link>
+          <Link href="/red/links" className="rounded-lg border border-border px-3 py-1.5 font-medium max-md:ml-auto">+ Link<span className="max-md:hidden"> de pago</span></Link>
+          <form action={sync}><button className="rounded-lg bg-violet-600 px-3 py-1.5 font-medium text-white">Sincronizar<span className="max-md:hidden"> con Stripe</span></button></form>
         </div>
       </div>
 
@@ -102,9 +103,6 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
             : `Cobros nuevos: ${synced.split('-')[0]}${Number(synced.split('-')[1]) ? ` · ${synced.split('-')[1]} sin sitio reconocido` : ''}.`}
         </p>
       )}
-      <p className="text-xs text-muted-foreground">💵 = día en que se pagó (sin fecha de servicio).</p>
-
-      {!diag && <Link href="/red?diag=1" className="inline-block text-xs text-muted-foreground underline underline-offset-4">¿Cobros sin sitio? Ver diagnóstico</Link>}
       {diag && (
         <div className="overflow-x-auto rounded-lg border border-border p-3 text-xs">
           <div className="mb-2 flex justify-between"><b>Cobros sin sitio reconocido (últimos 90 días)</b><Link href="/red" className="underline">Cerrar</Link></div>
@@ -117,7 +115,7 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex gap-1.5 overflow-x-auto pb-1 md:flex-wrap md:pb-0 [scrollbar-width:none]">
         <Link href={link(month, '')} className={chip(!sitio)}>Todos</Link>
         {network.sites.map(s => (
           <Link key={s.key} href={link(month, s.key)} className={chip(sitio === s.key)}>
@@ -129,33 +127,26 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
 
       {(web.error || appts.error) && <p className="text-sm text-destructive">No se pudo cargar todo el calendario.</p>}
       {(undated.count ?? 0) > 0 && (
-        <Link href="/reservas-web" className="block rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">
+        <Link href="/reservas-web" className="block rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-[13px] md:py-2 md:text-sm">
           {undated.count} cobros sin fecha por agendar →
         </Link>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <div className="grid min-w-[840px] grid-cols-7">
-          {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(d => <div key={d} className="border-b border-border bg-muted/30 py-1.5 text-center text-xs text-muted-foreground">{d}</div>)}
-          {days.map(d => {
-            const key = format(d, 'yyyy-MM-dd')
-            const list = items.filter(i => i.day === key)
-            return (
-              <div key={key} className={`min-h-[96px] space-y-1 border-b border-r border-border p-1.5 ${isSameMonth(d, month) ? '' : 'opacity-40'}`}>
-                <span className={`inline-grid h-6 w-6 place-items-center rounded-full text-[13px] ${key === today ? 'bg-primary text-white' : ''}`}>{format(d, 'd')}</span>
-                {list.map((i, n) => (
-                  <div key={n} title={`${i.time} ${i.title} ${i.who}`} className="flex items-center gap-1 rounded bg-muted/50 px-1 py-0.5 text-[11px]" style={{ borderLeft: `3px solid ${i.color}` }}>
-                    {i.siteKey && i.siteKey !== 'turno' && (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={siteLogo(i.siteKey)} alt="" className="h-3.5 w-3.5 shrink-0 rounded-sm" />
-                    )}
-                    <span className="truncate">{i.time} {i.title}{i.who ? ` · ${i.who}` : ''}</span>
-                  </div>
-                ))}
-              </div>
-            )
-          })}
-        </div>
+      <CalendarGrid
+        key={format(month, 'yyyy-MM')}
+        today={today}
+        days={days.map(d => {
+          const key = format(d, 'yyyy-MM-dd')
+          return {
+            key, num: d.getDate(), inMonth: isSameMonth(d, month), label: format(d, "EEEE d 'de' MMMM", { locale: es }),
+            items: items.filter(i => i.day === key).map(i => ({ time: i.time, title: i.title, who: i.who, color: i.color, logo: i.siteKey && i.siteKey !== 'turno' ? siteLogo(i.siteKey) : null })),
+          }
+        })}
+      />
+
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span>💵 = día en que se pagó · ⏳ = link sin pagar</span>
+        {!diag && <Link href="/red?diag=1" className="underline underline-offset-4">¿Cobros sin sitio? Ver diagnóstico</Link>}
       </div>
     </div>
   )

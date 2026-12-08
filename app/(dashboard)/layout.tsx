@@ -5,6 +5,7 @@ import { getSetupProgress } from '@/lib/setup/progress'
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { ThemeSwitch } from '@/components/ui/theme-switch'
 import { getSessionContext } from '@/lib/auth'
+import { networkFor } from '@/lib/network'
 import { createServiceClient } from '@/lib/supabase/service'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -29,7 +30,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           {/* Ancho por defecto 1024px; una página que necesite más lo pide con
               data-wide en su raíz (ej. Citas) y sube a 1600px */}
           <div className="p-4 sm:p-6 max-w-5xl has-[[data-wide]]:max-w-[1600px]">
-            {setup && nextStep && status === 'active' && !['events', 'cleaning', 'venue'].includes(organization?.business_type ?? '') && <SetupNudge done={setup.done} total={setup.total} next={nextStep.label} />}
+            {setup && nextStep && status === 'active' && !networkFor(organization?.slug) && !['events', 'cleaning', 'venue'].includes(organization?.business_type ?? '') && <SetupNudge done={setup.done} total={setup.total} next={nextStep.label} />}
             {children}
           </div>
         </main>
