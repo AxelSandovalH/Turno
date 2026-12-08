@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { syncNetworkFromStripe } from '@/lib/network-stripe'
+import { syncNetworkFromStripe, diagnoseUnknown, type StripeShape } from '@/lib/network-stripe'
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isSameMonth, parseISO, startOfMonth, startOfWeek } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { fromZonedTime, toZonedTime } from 'date-fns-tz'
 import { requireOrganization } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase/service'
+import { responsibleOf } from '@/lib/network-links'
 import { networkFor, siteForSource, siteLogo } from '@/lib/network'
 
 interface Item { day: string; time: string; title: string; who: string; siteKey: string | null; color: string }
@@ -29,13 +30,15 @@ async function sync() {
 }
 
 /** Calendario operativo de toda la red: lo pagado en cada sitio y las citas agendadas en Turno. */
-export default async function NetworkCalendarPage({ searchParams }: { searchParams: Promise<{ m?: string; sitio?: string; sync?: string }> }) {
+export default async function NetworkCalendarPage({ searchParams }: { searchParams: Promise<{ m?: string; sitio?: string; sync?: string; diag?: string }> }) {
   const { organization } = await requireOrganization()
   const network = networkFor(organization.slug)
   if (!network) redirect('/appointments')
 
   const tz = organization.timezone || 'America/Mazatlan'
-  const { m, sitio, sync: synced } = await searchParams
+  const { m, sitio, sync: synced, diag } = await searchParams
+  let shapes: StripeShape[] | null = null
+  if (diag) shapes = await diagnoseUnknown(network, organization.id).catch(err => { console.error('[red] diagnóstico falló', err); return null })
   const today = format(toZonedTime(new Date(), tz), 'yyyy-MM-dd')
   const month = parseISO(`${m && /^\d{4}-\d{2}$/.test(m) ? m : today.slice(0, 7)}-01T12:00:00`)
   const days = eachDayOfInterval({ start: startOfWeek(startOfMonth(month), { weekStartsOn: 1 }), end: endOfWeek(endOfMonth(month), { weekStartsOn: 1 }) })
@@ -43,7 +46,7 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
 
   const db = createServiceClient()
   const [web, appts, undated] = await Promise.all([
-    db.from('web_bookings').select('source, service_name, customer_name, booking_date, booking_time, status')
+    db.from('web_bookings').select('source, service_name, customer_name, booking_date, booking_time, status, notes, paid_amount')
       .eq('organization_id', organization.id).neq('status', 'cancelled').gte('booking_date', from).lte('booking_date', to),
     db.from('appointments').select('starts_at, notes, customer:customers(name), service:services(name)')
       .eq('organization_id', organization.id).neq('status', 'cancelled')
@@ -58,7 +61,8 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
   const items: Item[] = [
     ...(web.data ?? []).map(r => {
       const site = siteForSource(network, r.source)
-      return { day: r.booking_date as string, time: r.booking_time ?? '', title: r.service_name, who: r.customer_name ?? '', siteKey: site?.key ?? null, color: site?.color ?? '#71717a' }
+      const person = responsibleOf(r.notes)
+      return { day: r.booking_date as string, time: r.booking_time ?? '', title: `${person && Number(r.paid_amount) === 0 ? '⏳ ' : ''}${r.service_name}${person ? ` (${person})` : ''}`, who: r.customer_name ?? '', siteKey: site?.key ?? null, color: site?.color ?? '#71717a' }
     }),
     ...(paidOnly.data ?? []).map(r => {
       const site = siteForSource(network, r.source)
@@ -83,6 +87,7 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
           <p className="text-[13px] text-muted-foreground capitalize">{network.name} · {format(month, 'MMMM yyyy', { locale: es })}</p>
         </div>
         <div className="flex flex-wrap gap-2 text-sm">
+          <Link href="/red/links" className="rounded-lg border border-border px-3 py-1.5 font-medium">+ Link de pago</Link>
           <form action={sync}><button className="rounded-lg bg-violet-600 px-3 py-1.5 font-medium text-white">Sincronizar con Stripe</button></form>
           <Link href={link(addMonths(month, -1))} className="rounded-lg border border-border px-3 py-1.5">‹ Anterior</Link>
           <Link href={sitio ? `/red?sitio=${sitio}` : '/red'} className="rounded-lg border border-border px-3 py-1.5">Hoy</Link>
@@ -98,6 +103,19 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
         </p>
       )}
       <p className="text-xs text-muted-foreground">💵 = día en que se pagó (sin fecha de servicio).</p>
+
+      {!diag && <Link href="/red?diag=1" className="inline-block text-xs text-muted-foreground underline underline-offset-4">¿Cobros sin sitio? Ver diagnóstico</Link>}
+      {diag && (
+        <div className="overflow-x-auto rounded-lg border border-border p-3 text-xs">
+          <div className="mb-2 flex justify-between"><b>Cobros sin sitio reconocido (últimos 90 días)</b><Link href="/red" className="underline">Cerrar</Link></div>
+          {!shapes ? <p className="text-destructive">No se pudo leer Stripe.</p> : (
+            <table className="w-full text-left">
+              <thead><tr className="text-muted-foreground"><th>Cobros</th><th>Regresa a</th><th>Payment Link</th><th>Campos (metadata)</th><th>Ejemplo de servicio</th></tr></thead>
+              <tbody>{shapes.map((x, n) => <tr key={n} className="border-t border-border align-top"><td className="py-1">{x.count}</td><td>{x.returnsTo}</td><td>{x.paymentLink ? 'Sí' : 'No'}</td><td>{x.metadataKeys}</td><td>{x.service}</td></tr>)}</tbody>
+            </table>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-1.5">
         <Link href={link(month, '')} className={chip(!sitio)}>Todos</Link>

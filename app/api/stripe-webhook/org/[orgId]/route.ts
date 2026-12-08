@@ -7,7 +7,7 @@ import { handleDepositPaid } from '@/lib/deposits'
 import { markPaymentLinkPaid } from '@/lib/payment-links'
 import { handleCoverSession } from '@/lib/venue/cover'
 import { networkFor } from '@/lib/network'
-import { sessionToRow } from '@/lib/network-stripe'
+import { sessionToRow, markPanelLinksPaid } from '@/lib/network-stripe'
 
 /**
  * Webhook de la cuenta de Stripe PROPIA de un negocio. Se verifica con el secreto de ese negocio (no con el
@@ -57,6 +57,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ orgId: 
     const network = networkFor(org?.slug)
     const row = network ? sessionToRow(network, orgId, session) : null
     if (row) {
+      await markPanelLinksPaid([row])
       const { error } = await db.from('web_bookings').upsert(row, { onConflict: 'organization_id,payment_ref', ignoreDuplicates: true })
       if (error) console.error('[stripe-org-webhook] no se pudo registrar el cobro del sitio', error.message)
     }

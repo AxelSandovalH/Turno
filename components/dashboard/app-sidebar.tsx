@@ -348,6 +348,12 @@ export function AppSidebar({ organization }: { organization: Organization }) {
                     <span>Calendario operativo</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
+                <SidebarMenuItem>
+                  <SidebarMenuButton render={<Link href="/red/links" />} isActive={pathname === '/red/links'} className="text-[13px] font-medium h-9 rounded-lg">
+                    <DollarSign className="h-4 w-4 shrink-0" />
+                    <span>Links de pago</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 <p className="px-2 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--muted-foreground)]">Sitios</p>
                 {network.sites.map(s => (
                   <SidebarMenuItem key={s.key}>
