@@ -8,7 +8,7 @@ interface Photo { src: string; alt?: string; pos?: string }
 export interface PkgOption { name: string; price: number; label: string; includes?: string[]; kind?: 'race' | 'donation' }
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
-const FIELD = 'h-14 w-full rounded-2xl bg-white/[0.07] px-4 text-[17px] text-white outline-none ring-1 ring-inset ring-white/10 transition placeholder:text-white/35 focus:bg-white/[0.1] focus:ring-2 focus:ring-[#ffd60a]'
+const FIELD = 'h-14 md:h-12 w-full rounded-2xl bg-white/[0.07] px-4 text-[17px] text-white outline-none ring-1 ring-inset ring-white/10 transition placeholder:text-white/35 focus:bg-white/[0.1] focus:ring-2 focus:ring-[#ffd60a]'
 // Cursores de flecha para avanzar / regresar con un clic en los costados
 const arrowCursor = (d: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56'><circle cx='28' cy='28' r='26' fill='white' fill-opacity='.94'/><path d='${d}' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/></svg>`)}") 28 28`
 const CUR_NEXT = arrowCursor('M21 28h14m-6-7 7 7-7 7')
@@ -688,17 +688,17 @@ export function EventSlides(p: SlidesProps) {
                     <div className={`absolute inset-0 bg-gradient-to-t from-[#070907] via-transparent to-transparent md:bg-gradient-to-l md:from-[#070907] md:via-transparent md:to-transparent ${p.video ? 'hidden' : ''}`} />
                     <h2 className="absolute bottom-2 left-6 text-[1.9rem] font-semibold leading-[1.2] tracking-[-0.035em] md:hidden">{done ? (toys ? 'Ya estás registrado.' : 'Ya tienes tu lugar.') : mode === 'donate' ? 'Gracias por ayudar.' : 'Último paso.'}</h2>
                   </div>
-                  <div data-nonav style={kb ? { paddingBottom: kbInset + 12 } : undefined} className="es-scroll flex min-h-0 overflow-y-auto px-6 pb-3 pt-2 md:px-14 md:pb-36 md:pt-8">
-                    <div className="m-auto w-full max-w-[420px] space-y-5 max-md:space-y-2">
+                  <div data-nonav style={kb ? { paddingBottom: kbInset + 12 } : undefined} className="es-scroll flex min-h-0 overflow-y-auto px-6 pb-3 pt-2 md:px-14 md:pb-24 md:pt-12">
+                    <div className="m-auto w-full max-w-[420px] space-y-5 space-y-2">
                       <div data-a style={{ ['--i' as string]: 0 }} className="space-y-4">
-                        <div className="flex items-center gap-3 max-md:hidden">{bars(last)}<span className="text-[12px] font-medium tabular-nums text-white/50">{panels.length}/{panels.length}</span></div>
+                        <div className="hidden">{bars(last)}<span className="text-[12px] font-medium tabular-nums text-white/50">{panels.length}/{panels.length}</span></div>
                         <div>
-                          <h2 className="text-[2.2rem] font-semibold leading-[1.05] tracking-[-0.035em] max-md:hidden md:text-[2.8rem]">{done ? (toys ? 'Ya estás registrado.' : 'Ya tienes tu lugar.') : mode === 'donate' ? 'Gracias por ayudar.' : 'Último paso.'}</h2>
-                          <p className="mt-2 text-[17px] leading-snug text-white/60 max-md:hidden">{fr ? (done ? (toys ? 'Guarda tu folio: es tu boleto para la rifa.' : 'Guarda tu folio: es tu pase de entrada.') : 'Confirma tus datos y obtén tu folio.') : mode === 'donate' ? 'Revisa tu aporte y completa el pago.' : total > 0 ? 'Estás a nada de tener tu lugar.' : 'Un par de datos más y apartas tu lugar.'}</p>
+                          <h2 className="text-[2.2rem] font-semibold leading-[1.05] tracking-[-0.035em] max-md:hidden md:text-[2.4rem]">{done ? (toys ? 'Ya estás registrado.' : 'Ya tienes tu lugar.') : mode === 'donate' ? 'Gracias por ayudar.' : 'Último paso.'}</h2>
+                          <p className="mt-1.5 text-[16px] leading-snug text-white/60 max-md:hidden">{fr ? (done ? (toys ? 'Guarda tu folio: es tu boleto para la rifa.' : 'Guarda tu folio: es tu pase de entrada.') : 'Confirma tus datos y obtén tu folio.') : mode === 'donate' ? 'Revisa tu aporte y completa el pago.' : total > 0 ? 'Estás a nada de tener tu lugar.' : 'Un par de datos más y apartas tu lugar.'}</p>
                         </div>
                       </div>
                       {p.closed || (fr && fullNow && !done) ? <p className="rounded-2xl bg-white/10 p-4 text-center font-medium">{closedLabel}.</p> : fr ? freeClose : (
-                        <div data-a style={{ ['--i' as string]: 1 }} className="space-y-3 max-md:space-y-2">
+                        <div data-a style={{ ['--i' as string]: 1 }} className="space-y-3 space-y-2">
                           {extraTasks.filter(t => t !== 'talla').map(t => <div key={t}><p className="mb-1.5 px-1 text-[13px] text-white/50">{cfg[t].q}</p>{cfg[t].input}{showErr && errs[t] && <p className="mt-1.5 px-1 text-[13px] text-[#ff9f0a]">{errs[t]}</p>}</div>)}
                           {mode === 'run' && extraTasks.includes('talla') && (
                             <div><p className="mb-1.5 px-1 text-[13px] text-white/50">Talla de playera</p>{sizesRow()}</div>
@@ -725,7 +725,7 @@ export function EventSlides(p: SlidesProps) {
                                 </div>
                               </div>
                             )}
-                            <label className="block"><span className="mb-1.5 block px-1 text-[13px] text-white/50 max-md:mb-1">Fecha de nacimiento</span><input value={birthText} onChange={onBirth} inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" className={`${FIELD} max-md:h-12`} />{showErr && !form.birth_date && <p className="mt-1.5 px-1 text-[13px] text-[#ff9f0a]">Escribe tu fecha de nacimiento completa</p>}</label>
+                            <label className="block"><span className="mb-1.5 block px-1 text-[13px] text-white/50 mb-1">Fecha de nacimiento</span><input value={birthText} onChange={onBirth} inputMode="numeric" placeholder="dd/mm/aaaa" autoComplete="bday" className={`${FIELD} h-12`} />{showErr && !form.birth_date && <p className="mt-1.5 px-1 text-[13px] text-[#ff9f0a]">Escribe tu fecha de nacimiento completa</p>}</label>
                             <div>
                               <button type="button" onClick={() => setEmergencyOpen(o => !o)} aria-expanded={emergencyOpen} className="flex w-full items-center justify-between rounded-2xl bg-white/[0.05] px-4 py-3.5 text-left text-[15px] max-md:py-3 ring-1 ring-inset ring-white/10 transition hover:bg-white/[0.08]">
                                 <span>Contacto de emergencia <span className="text-white/45">· opcional</span></span>
@@ -742,16 +742,16 @@ export function EventSlides(p: SlidesProps) {
                             </div>
                           </>)}
                           <div className="divide-y divide-white/10 rounded-2xl bg-white/[0.05] px-4 text-[15px] max-md:text-[14px] ring-1 ring-inset ring-white/10">
-                            <div className="flex justify-between gap-4 py-3 max-md:py-1"><span className="text-white/55">{mode === 'donate' ? 'Donante' : p.video ? 'Asistente' : 'Corredor'}</span><b className="font-medium">{form.full_name || '—'}</b></div>
-                            <div className="flex justify-between gap-4 py-3 max-md:py-1"><span className="text-white/55">WhatsApp</span><span>{form.phone || '—'}</span></div>
-                            <div className="flex justify-between gap-4 py-3 max-md:py-1"><span className="text-white/55">Correo</span><span className="truncate">{form.email || '—'}</span></div>
-                            {mode === 'run' && form.birth_date && <div className="flex justify-between gap-4 py-3 max-md:py-1"><span className="text-white/55">Nacimiento</span><span>{form.birth_date.split('-').reverse().join('/')}</span></div>}
-                            {mode === 'run' && form.emergency_name && <div className="flex justify-between gap-4 py-3 max-md:py-1"><span className="text-white/55">Emergencia</span><span className="truncate">{form.emergency_name}{form.emergency_phone ? ` · ${form.emergency_phone}` : ''}</span></div>}
+                            <div className="flex justify-between gap-4 py-3 py-1"><span className="text-white/55">{mode === 'donate' ? 'Donante' : p.video ? 'Asistente' : 'Corredor'}</span><b className="font-medium">{form.full_name || '—'}</b></div>
+                            <div className="flex justify-between gap-4 py-3 py-1"><span className="text-white/55">WhatsApp</span><span>{form.phone || '—'}</span></div>
+                            <div className="flex justify-between gap-4 py-3 py-1"><span className="text-white/55">Correo</span><span className="truncate">{form.email || '—'}</span></div>
+                            {mode === 'run' && form.birth_date && <div className="flex justify-between gap-4 py-3 py-1"><span className="text-white/55">Nacimiento</span><span>{form.birth_date.split('-').reverse().join('/')}</span></div>}
+                            {mode === 'run' && form.emergency_name && <div className="flex justify-between gap-4 py-3 py-1"><span className="text-white/55">Emergencia</span><span className="truncate">{form.emergency_name}{form.emergency_phone ? ` · ${form.emergency_phone}` : ''}</span></div>}
                             {mode === 'run'
-                              ? <div className="flex justify-between gap-4 py-3 max-md:py-1"><span className="text-white/55">{p.video ? 'Boleto' : 'Inscripción'} {chosen?.name}</span><span>{chosen ? (chosen.price > 0 ? moneyC(chosen.price) : 'Gratis') : '—'}</span></div>
-                              : <div className="flex justify-between gap-4 py-3 max-md:py-1"><span className="text-white/55">Aporte {donPkg ? donPkg.name : ''}</span><span>{donAmount ? moneyC(donAmount) : '—'}</span></div>}
-                            {mode === 'run' && extraAmount > 0 && <div className="flex justify-between gap-4 py-3 max-md:py-1"><span className="text-white/55">Donación extra</span><span>{moneyC(extraAmount)}</span></div>}
-                            <div className="flex items-baseline justify-between gap-4 py-4 text-xl max-md:py-2"><span className="font-semibold">Total</span><b className="font-semibold text-[#ffd60a]">{total > 0 ? moneyC(total) : 'Gratis'}</b></div>
+                              ? <div className="flex justify-between gap-4 py-3 py-1"><span className="text-white/55">{p.video ? 'Boleto' : 'Inscripción'} {chosen?.name}</span><span>{chosen ? (chosen.price > 0 ? moneyC(chosen.price) : 'Gratis') : '—'}</span></div>
+                              : <div className="flex justify-between gap-4 py-3 py-1"><span className="text-white/55">Aporte {donPkg ? donPkg.name : ''}</span><span>{donAmount ? moneyC(donAmount) : '—'}</span></div>}
+                            {mode === 'run' && extraAmount > 0 && <div className="flex justify-between gap-4 py-3 py-1"><span className="text-white/55">Donación extra</span><span>{moneyC(extraAmount)}</span></div>}
+                            <div className="flex items-baseline justify-between gap-4 py-4 text-xl py-2"><span className="font-semibold">Total</span><b className="font-semibold text-[#ffd60a]">{total > 0 ? moneyC(total) : 'Gratis'}</b></div>
                           </div>
                           {payErr && <p className="px-1 text-[13px] text-[#ff9f0a]">{payErr}</p>}
                           <button type="button" disabled={busy} onClick={pay} className={primary}>{busy ? (total > 0 ? 'Abriendo pago…' : 'Inscribiendo…') : total > 0 ? `${mode === 'donate' ? 'Donar' : 'Pagar'} ${moneyC(total)}` : 'Inscribirme'}</button>
