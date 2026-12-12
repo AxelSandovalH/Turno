@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { fmtMoney } from '@/lib/currency'
 import { Minus, Plus, ShoppingBag, X, Check } from 'lucide-react'
 import { buildPhone } from '@/lib/booking-format'
+import { formatMxPhone } from '@/lib/phone-format'
 
 interface Extra { name: string; price: number }
 interface Item { id: string; category_id: string | null; name: string; description: string | null; price: number; image_url: string | null; extras: Extra[]; is_available: boolean; requires_prescription?: boolean; controlled?: boolean }
@@ -204,7 +205,7 @@ export function OrderForm({ org, categories, items, returned = null }: { org: Or
 
           <div className="space-y-3">
             <input className={input} placeholder="Tu nombre" value={name} onChange={e => setName(e.target.value)} />
-            <input className={input} inputMode="tel" placeholder="Tu WhatsApp (10 dígitos)" value={phone} onChange={e => setPhone(e.target.value)} />
+            <input className={input} inputMode="tel" placeholder="Tu WhatsApp (10 dígitos)" value={phone} onChange={e => setPhone(formatMxPhone(e.target.value))} />
             {fulfillment === 'delivery' && (
               <>
               <input className={input} placeholder="Dirección de entrega" value={address} onChange={e => setAddress(e.target.value)} />

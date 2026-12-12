@@ -58,6 +58,7 @@ export async function POST(req: Request) {
     if (!(donation >= MIN_DONATION)) return NextResponse.json({ error: `La donación mínima es de ${MIN_DONATION} pesos` }, { status: 400 })
   }
   const amount = racePrice + donation
+  if (mode === 'run' && amount > 0 && !/^\d{4}-\d{2}-\d{2}$/.test(clean(b.birth_date, 10))) return NextResponse.json({ error: 'Escribe tu fecha de nacimiento' }, { status: 400 })
   const isRun = mode === 'run'
 
   const { data: reg, error } = await db.from('event_registrations').insert({

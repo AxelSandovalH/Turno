@@ -68,12 +68,27 @@ const scheduleLine = (ev: MsgEvent) => ev.schedule_note?.trim() || `Hora: ${even
 const toyLine = (ev: MsgEvent) => `Recuerda llevar ${ev.entry_note?.trim() || 'un juguete para donar'}.`
 const placeLines = (ev: MsgEvent) => [ev.location ? `📍 Lugar: ${ev.location}` : '', ev.maps_url ? `🗺️ ${ev.maps_url}` : ''].filter(Boolean)
 
+// Con rifa es la colecta de juguetes (Kilómetros de Sonrisas); sin rifa es una lista de reserva con folio
+const hasRaffle = (ev: MsgEvent) => !!ev.raffle_note?.trim()
+
 export function confirmationText(name: string, folio: string, ev: MsgEvent, party: number) {
   const { date } = eventWhen(ev.event_date)
+  const partyNote = party > 1 ? ` (registro para ${party} personas)` : ''
+  if (!hasRaffle(ev)) {
+    return [
+      `¡Hola ${firstName(name)}! Ya tienes tu lugar en *${ev.title}* 🪩`,
+      ``,
+      `Tu folio es *${folio}*${party > 1 ? ` (reserva para ${party} personas)` : ''}. Guárdalo y preséntalo en la entrada el ${date}.`,
+      ``,
+      `⏰ ${scheduleLine(ev)}`,
+      ...placeLines(ev),
+      ...(ev.entry_note?.trim() ? [``, `🎟️ ${ev.entry_note.trim()}`] : []),
+    ].join('\n')
+  }
   return [
     `¡Hola ${firstName(name)}! Ya estás registrado en *${ev.title}* 🎄`,
     ``,
-    `Tu folio es *${folio}*${party > 1 ? ` (registro para ${party} personas)` : ''}: es tu boleto para la rifa${ev.raffle_note ? ` de ${ev.raffle_note.trim()}` : ''}. Guárdalo y preséntalo el ${date}. Para recibir el premio debes estar presente hasta el final del evento.`,
+    `Tu folio es *${folio}*${partyNote}: es tu boleto para la rifa${ev.raffle_note ? ` de ${ev.raffle_note.trim()}` : ''}. Guárdalo y preséntalo el ${date}. Para recibir el premio debes estar presente hasta el final del evento.`,
     ``,
     `⏰ ${scheduleLine(ev)}`,
     ...placeLines(ev),
@@ -84,6 +99,21 @@ export function confirmationText(name: string, folio: string, ev: MsgEvent, part
 
 export function reminderText(kind: 'day_before' | SecondReminder, name: string, folio: string, ev: MsgEvent) {
   const { date } = eventWhen(ev.event_date)
+  if (!hasRaffle(ev)) {
+    const head = kind === 'morning'
+      ? `¡Hola ${firstName(name)}! Hoy es *${ev.title}* 🪩`
+      : kind === 'night'
+        ? `¡Hola ${firstName(name)}! Mañana temprano es *${ev.title}* 🪩 (${date}).`
+        : `¡Hola ${firstName(name)}! Mañana, ${date}, es *${ev.title}* 🪩`
+    return [
+      head,
+      ``,
+      `🎟️ Tu folio: *${folio}*. Preséntalo en la entrada.`,
+      `⏰ ${scheduleLine(ev)}`,
+      ...placeLines(ev),
+      ...(ev.entry_note?.trim() ? [`ℹ️ ${ev.entry_note.trim()}`] : []),
+    ].join('\n')
+  }
   const head = kind === 'morning'
     ? `¡Buenos días, ${firstName(name)}! Hoy es *${ev.title}* 🎄`
     : kind === 'night'

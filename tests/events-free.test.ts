@@ -56,4 +56,20 @@ describe('textos de WhatsApp', () => {
     expect(reminderText('day_before', 'Ana López', 'KS-0001', ev)).toMatch(/Mañana, domingo 20 de diciembre[\s\S]*KS-0001[\s\S]*Unidad Deportiva/)
     expect(reminderText('night', 'Ana López', 'KS-0001', ev)).toMatch(/Mañana temprano[\s\S]*KS-0001[\s\S]*6:15/)
   })
+
+  // Sin rifa es una lista de reserva (p. ej. el evento de fin de año): sin juguete ni premio
+  const lista = {
+    title: 'Harmony & Mantra Raves', event_date: '2027-01-01T03:00:00.000Z', location: 'Manzanillo, Colima',
+    schedule_note: 'Desde las 9:00 p. m.', entry_note: 'Reserva gratuita con acceso por folio QR', raffle_note: null,
+  }
+  it('reserva sin rifa: folio y entrada, sin juguete ni premio', () => {
+    const t = confirmationText('Ana López', 'HM-0001', lista, 2)
+    expect(t).toContain('¡Hola Ana! Ya tienes tu lugar en *Harmony & Mantra Raves* 🪩')
+    expect(t).toContain('Tu folio es *HM-0001* (reserva para 2 personas). Guárdalo y preséntalo en la entrada el')
+    expect(t).toContain('Reserva gratuita con acceso por folio QR')
+    expect(t).not.toMatch(/rifa|premio|juguete/i)
+    const r = reminderText('day_before', 'Ana López', 'HM-0001', lista)
+    expect(r).toMatch(/Mañana[\s\S]*HM-0001[\s\S]*Preséntalo en la entrada/)
+    expect(r).not.toMatch(/rifa|premio|juguete/i)
+  })
 })

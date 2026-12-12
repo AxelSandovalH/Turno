@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createServiceClient } from '@/lib/supabase/service'
 import { EventSlides } from './event-slides'
+import { splitGallery, type GalleryItem } from '@/lib/event-media'
 
 interface Pkg { name: string; price: number; includes?: string[]; kind?: 'race' | 'donation' }
 interface Props { params: Promise<{ slug: string }>; searchParams: Promise<{ cancelado?: string; debug?: string }> }
@@ -56,12 +57,12 @@ export default async function EventPage({ params, searchParams }: Props) {
   const racePast = date < new Date()
   const raceFull = spotsLeft === 0 || racePast
   const closed = !ev.is_open || (raceFull && !hasDonations)
-  const gallery = (Array.isArray(ev.gallery) ? ev.gallery : []) as { src: string; alt?: string; pos?: string }[]
+  const { photos: gallery, video } = splitGallery((Array.isArray(ev.gallery) ? ev.gallery : []) as GalleryItem[])
 
   return (
     <EventSlides
       slug={ev.slug} title={ev.title} subtitle={ev.subtitle} organizer={ev.organizer} description={ev.description}
-      when={when} time={time} location={ev.location} fromLabel={fmt(from)}
+      when={when} time={time} location={ev.location} fromLabel={fmt(from)} video={video}
       flyer={ev.image_url} gallery={gallery} packages={options.map(o => ({ ...o, label: o.price > 0 ? fmt(o.price) : 'Gratis' }))}
       closed={closed} raceFull={raceFull} racePast={racePast} currency={ev.currency} spotsLeft={spotsLeft} cancelado={!!cancelado} debug={!!debug}
     />

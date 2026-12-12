@@ -6,6 +6,7 @@ import { format, addDays, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { COUNTRIES, DEFAULT_COUNTRY, buildPhone, displayPhone, to12h } from '@/lib/booking-format'
+import { formatMxPhone } from '@/lib/phone-format'
 
 interface Service { id: string; name: string; duration_minutes: number; price: number | null; description: string | null; image_url?: string | null }
 interface Staff { id: string; name: string }
@@ -422,9 +423,9 @@ export function BookingForm({ org, services, staff, accent, ctaLabel, staffTitle
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel-national"
-                  placeholder={countryCode === '52' ? '312 226 5985' : 'Número'}
+                  placeholder={countryCode === '52' ? '123 456 7890' : 'Número'}
                   value={phone}
-                  onChange={e => setPhone(e.target.value)}
+                  onChange={e => setPhone(countryCode === '52' ? formatMxPhone(e.target.value) : e.target.value)}
                   className="min-w-0 flex-1 bg-zinc-900 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:ring-1"
                   style={{ '--tw-ring-color': accent } as React.CSSProperties}
                 />
