@@ -492,7 +492,7 @@ export function EventSlides(p: SlidesProps) {
       <style>{CSS()}</style>
       {p.video && (
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-black">
-          <video ref={vref} src={p.video.src} poster={p.video.poster} autoPlay muted loop playsInline preload="auto" className="h-full w-full object-cover md:object-[center_40%]" />
+          <video ref={vref} src={p.video.src} poster={p.video.poster} autoPlay muted loop playsInline preload="auto" className="h-full w-full object-cover md:object-[center_44%]" />
           <div className="absolute inset-0 bg-[#070907]/30" />
           <div className="absolute inset-x-0 bottom-0 h-[78%] bg-gradient-to-t from-[#070907] via-[#070907]/75 to-transparent" />
           <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#070907]/60 to-transparent" />
@@ -688,7 +688,7 @@ export function EventSlides(p: SlidesProps) {
                     <div className={`absolute inset-0 bg-gradient-to-t from-[#070907] via-transparent to-transparent md:bg-gradient-to-l md:from-[#070907] md:via-transparent md:to-transparent ${p.video ? 'hidden' : ''}`} />
                     <h2 className="absolute bottom-2 left-6 text-[1.9rem] font-semibold leading-[1.2] tracking-[-0.035em] md:hidden">{done ? (toys ? 'Ya estás registrado.' : 'Ya tienes tu lugar.') : mode === 'donate' ? 'Gracias por ayudar.' : 'Último paso.'}</h2>
                   </div>
-                  <div data-nonav style={kb ? { paddingBottom: kbInset + 12 } : undefined} className="es-scroll flex min-h-0 overflow-y-auto px-6 pb-3 pt-2 md:px-14 md:pb-24 md:pt-8">
+                  <div data-nonav style={kb ? { paddingBottom: kbInset + 12 } : undefined} className="es-scroll flex min-h-0 overflow-y-auto px-6 pb-3 pt-2 md:px-14 md:pb-36 md:pt-8">
                     <div className="m-auto w-full max-w-[420px] space-y-5 max-md:space-y-2">
                       <div data-a style={{ ['--i' as string]: 0 }} className="space-y-4">
                         <div className="flex items-center gap-3 max-md:hidden">{bars(last)}<span className="text-[12px] font-medium tabular-nums text-white/50">{panels.length}/{panels.length}</span></div>
