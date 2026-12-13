@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { splitGallery, type GalleryItem } from '@/lib/event-media'
 import { stripe } from '@/lib/stripe'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getOrgClip, createClipCheckout } from '@/lib/clip'
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: 'Escribe un correo válido para enviarte tu confirmación' }, { status: 400 })
 
   const db = createServiceClient()
-  const { data: ev } = await db.from('events').select('id, organization_id, slug, title, price, currency, capacity, is_open, event_date, packages, folio_prefix').eq('slug', clean(b.slug, 80)).maybeSingle()
+  const { data: ev } = await db.from('events').select('id, organization_id, slug, title, price, currency, capacity, is_open, event_date, packages, folio_prefix, gallery').eq('slug', clean(b.slug, 80)).maybeSingle()
   // Los eventos con folio se registran por /registro/[slug]
   if (!ev || !ev.is_open || ev.folio_prefix) return NextResponse.json({ error: 'Las inscripciones de este evento están cerradas' }, { status: 400 })
 
@@ -72,11 +73,13 @@ export async function POST(req: Request) {
 
   try {
     const base = process.env.NEXT_PUBLIC_APP_URL
+    // Los eventos con video de fondo viven en /registro/..., y ahí deben regresar después del pago
+    const path = splitGallery((Array.isArray(ev.gallery) ? ev.gallery : []) as GalleryItem[]).video ? 'registro' : 'carrera'
     const currency = ev.currency === 'usd' ? 'usd' : 'mxn'
     // Inscripción gratuita (paquete de corredor en $0 y sin donación): no hay cobro, queda confirmada de inmediato
     if (amount === 0) {
       await markEventRegistrationPaid(db, reg.id, 0)
-      return NextResponse.json({ url: `${base}/carrera/${ev.slug}/gracias` })
+      return NextResponse.json({ url: `${base}/${path}/${ev.slug}/gracias` })
     }
     const items = [
       ...(racePrice > 0 ? [{ quantity: 1, price_data: { currency, unit_amount: Math.round(racePrice * 100), product_data: { name: `Inscripción${packageName ? ` ${packageName}` : ''} — ${ev.title}`, description: full_name } } }] : []),
@@ -89,9 +92,9 @@ export async function POST(req: Request) {
         amount: racePrice + donation, currency,
         description: `${isRun ? `Inscripción${packageName ? ` ${packageName}` : ''}` : 'Donación'} — ${ev.title} — ${full_name}`,
         webhookUrl: `${base}/api/clip-webhook`,
-        successUrl: `${base}/carrera/${ev.slug}/gracias${isRun ? '' : '?donacion=1'}`,
-        errorUrl: `${base}/carrera/${ev.slug}?cancelado=1`,
-        defaultUrl: `${base}/carrera/${ev.slug}`,
+        successUrl: `${base}/${path}/${ev.slug}/gracias${isRun ? '' : '?donacion=1'}`,
+        errorUrl: `${base}/${path}/${ev.slug}?cancelado=1`,
+        defaultUrl: `${base}/${path}/${ev.slug}`,
       })
       await db.from('event_registrations').update({ clip_payment_id: link.id }).eq('id', reg.id)
       return NextResponse.json({ url: link.url })
@@ -101,8 +104,8 @@ export async function POST(req: Request) {
       payment_method_types: ['card'],
       customer_email: email,
       line_items: items,
-      success_url: `${base}/carrera/${ev.slug}/gracias${isRun ? '' : '?donacion=1'}`,
-      cancel_url: `${base}/carrera/${ev.slug}?cancelado=1`,
+      success_url: `${base}/${path}/${ev.slug}/gracias${isRun ? '' : '?donacion=1'}`,
+      cancel_url: `${base}/${path}/${ev.slug}?cancelado=1`,
       metadata: { type: 'event_registration', registration_id: reg.id, organization_id: ev.organization_id },
     })
     await db.from('event_registrations').update({ stripe_session_id: session.id }).eq('id', reg.id)

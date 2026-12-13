@@ -4,8 +4,9 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { TZ } from '@/lib/events-free'
 import { EventSlides } from '@/app/carrera/[slug]/event-slides'
 import { splitGallery, type GalleryItem } from '@/lib/event-media'
+import { PaidEvent, getPaidEvent, paidMetadata } from '@/app/carrera/[slug]/paid-event'
 
-interface Props { params: Promise<{ slug: string }>; searchParams: Promise<{ debug?: string }> }
+interface Props { params: Promise<{ slug: string }>; searchParams: Promise<{ debug?: string; cancelado?: string }> }
 
 export const dynamic = 'force-dynamic'
 
@@ -24,8 +25,12 @@ async function getEvent(slug: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const found = await getEvent((await params).slug)
-  if (!found) return { title: 'Registro' }
+  const { slug } = await params
+  const found = await getEvent(slug)
+  if (!found) {
+    const paid = await getPaidEvent(slug)
+    return paid ? paidMetadata(paid) : { title: 'Registro' }
+  }
   const { ev } = found
   const description = ev.subtitle ?? undefined
   // ?v=commit: WhatsApp y Facebook guardan la vista previa por URL; al cambiar el flyer cambia la URL
@@ -41,11 +46,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-/** Registro gratuito con folio, con la misma experiencia por pasos que /carrera/[slug]. */
+/** Registro (gratuito con folio o de pago), con la misma experiencia por pasos que /carrera/[slug]. */
 export default async function RegistroPage({ params, searchParams }: Props) {
-  const found = await getEvent((await params).slug)
-  if (!found) notFound()
-  const { debug } = await searchParams
+  const { slug } = await params
+  const { debug, cancelado } = await searchParams
+  const found = await getEvent(slug)
+  if (!found) {
+    // Sin folio es un evento de pago: misma dirección, con checkout
+    const paid = await getPaidEvent(slug)
+    if (!paid || paid.ev.folio_prefix) notFound()
+    return <PaidEvent found={paid} cancelado={!!cancelado} debug={!!debug} />
+  }
   const { ev, spotsLeft } = found
   const date = new Date(ev.event_date)
   const when = date.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: TZ })

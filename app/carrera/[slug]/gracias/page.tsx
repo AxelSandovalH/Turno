@@ -13,7 +13,7 @@ export default async function Gracias({ params, searchParams }: { params: Promis
             ? 'Recibimos tu donación. Te enviamos la confirmación por correo; si no la ves, revisa tu carpeta de spam.'
             : 'Te enviamos la confirmación por correo; si no la ves, revisa tu carpeta de spam. Presenta tu nombre el día del evento.'}
         </p>
-        <Link href={`/carrera/${slug}`} className="inline-block pt-2 text-[17px] text-[#ffd60a]">Volver al evento ›</Link>
+        <Link href={`../${slug}`} className="inline-block pt-2 text-[17px] text-[#ffd60a]">Volver al evento ›</Link>
       </div>
     </main>
   )
