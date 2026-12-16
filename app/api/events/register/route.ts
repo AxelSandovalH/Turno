@@ -23,9 +23,9 @@ export async function POST(req: Request) {
   if (!/^\S+@\S+\.\S+$/.test(email)) return NextResponse.json({ error: 'Escribe un correo válido para enviarte tu confirmación' }, { status: 400 })
 
   const db = createServiceClient()
-  const { data: ev } = await db.from('events').select('id, organization_id, slug, title, price, currency, capacity, is_open, event_date, packages, folio_prefix, gallery').eq('slug', clean(b.slug, 80)).maybeSingle()
+  const { data: ev } = await db.from('events').select('id, organization_id, slug, title, price, currency, capacity, is_open, event_date, packages, folio_prefix, kind, gallery').eq('slug', clean(b.slug, 80)).maybeSingle()
   // Los eventos con folio se registran por /registro/[slug]
-  if (!ev || !ev.is_open || ev.folio_prefix) return NextResponse.json({ error: 'Las inscripciones de este evento están cerradas' }, { status: 400 })
+  if (!ev || !ev.is_open || ev.folio_prefix || ev.kind === 'experience') return NextResponse.json({ error: 'Las inscripciones de este evento están cerradas' }, { status: 400 })
 
   // Los precios salen siempre del servidor: del paquete elegido; la donación libre solo se valida en rango
   type Pk = { name: string; price: number; kind?: string }

@@ -6,6 +6,7 @@ import { markOrderPaid } from '@/lib/orders'
 import { handleDepositPaid } from '@/lib/deposits'
 import { markPaymentLinkPaid } from '@/lib/payment-links'
 import { handleCoverSession } from '@/lib/venue/cover'
+import { handleExperienceSession } from '@/lib/experiences'
 import { networkFor } from '@/lib/network'
 import { sessionToRow, markPanelLinksPaid } from '@/lib/network-stripe'
 
@@ -45,6 +46,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ orgId: 
     } else if (session.metadata?.type === 'custom_payment' && session.metadata.request_id && session.payment_status === 'paid') {
       const intent = typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent?.id ?? null
       await markPaymentLinkPaid(session.metadata.request_id, orgId, intent)
+    } else if (session.metadata?.type === 'experience') {
+      await handleExperienceSession(db, session, 'completed', orgId)
     } else if (session.metadata?.type === 'venue_cover') {
       await handleCoverSession(db, session, 'completed', orgId)
     } else if (session.metadata?.type === 'deposit' && session.metadata.appointment_id) {
@@ -65,6 +68,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ orgId: 
   if (event.type === 'checkout.session.expired') {
     const session = event.data.object as Stripe.Checkout.Session
     if (session.metadata?.type === 'venue_cover') await handleCoverSession(createServiceClient(), session, 'expired', orgId)
+    if (session.metadata?.type === 'experience') await handleExperienceSession(createServiceClient(), session, 'expired', orgId)
   }
   return NextResponse.json({ received: true })
 }
