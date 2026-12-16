@@ -108,7 +108,7 @@ export async function POST(req: Request) {
   }
 
   // Create staff record as owner
-  await db.from('staff').insert({
+  const { error: staffError } = await db.from('staff').insert({
     organization_id: org.id,
     name: name,
     role: 'Dueño',
@@ -116,6 +116,8 @@ export async function POST(req: Request) {
     email,
     is_active: true,
   })
+  // El negocio ya existe: no se aborta el alta, pero sin esta fila no hay dueño a quien avisar
+  if (staffError) console.error('[onboarding] no se pudo crear el dueño:', org.id, staffError.message)
 
   // Liga la cuenta al negocio. app_metadata solo lo escribe el servidor: es la fuente de verdad de los permisos
   const { error: metaError } = await db.auth.admin.updateUserById(userId, {
