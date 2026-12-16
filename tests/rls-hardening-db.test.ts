@@ -167,3 +167,12 @@ describe('con la 073', () => {
     expect(rows).toEqual([{ email: 'd@example.com' }])
   })
 })
+
+// Producción no tiene patient_payment_summary. Va al final porque quita la vista.
+describe('con una vista ausente, como en producción', () => {
+  it('la 073 y su revisión corren igual', async () => {
+    await db.exec('drop view patient_payment_summary')
+    await db.exec(migration(FIX))
+    await db.exec(readFileSync(join(DIR, '..', 'audits', '073_checks.sql'), 'utf8'))
+  })
+})

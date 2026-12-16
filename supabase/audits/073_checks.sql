@@ -1,9 +1,9 @@
 -- Solo lectura. Correr en el SQL editor antes y después de la 073.
 
--- 1-3. Permisos. Después: todo false salvo vista_authenticated.
-select has_table_privilege('anon', 'public.patient_next_appointment', 'select')              as citas_anon,
-       has_table_privilege('anon', 'public.patient_payment_summary', 'select')               as pagos_anon,
-       has_table_privilege('authenticated', 'public.patient_payment_summary', 'select')      as vista_authenticated,
+-- 1-3. Permisos. Después: todo false salvo vista_authenticated (vacío = la vista no existe).
+select has_table_privilege('anon', to_regclass('public.patient_next_appointment'), 'select') as citas_anon,
+       has_table_privilege('anon', to_regclass('public.patient_payment_summary'), 'select') as pagos_anon,
+       has_table_privilege('authenticated', to_regclass('public.patient_payment_summary'), 'select') as vista_authenticated,
        has_function_privilege('anon', 'public.create_default_branch(uuid,text)', 'execute')  as sucursal_anon,
        has_column_privilege('authenticated', 'public.organizations', 'subscription_status', 'update') as cobro_authenticated;
 

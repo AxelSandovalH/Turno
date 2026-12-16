@@ -9,10 +9,17 @@ begin;
 
 -- 1. Las vistas corrían con los permisos de su dueño (postgres) y se saltaban RLS:
 --    con la llave anon se leían citas y pagos de todos los negocios.
-alter view public.patient_next_appointment set (security_invoker = true);
-alter view public.patient_payment_summary  set (security_invoker = true);
-revoke all on public.patient_next_appointment, public.patient_payment_summary from public, anon, authenticated;
-grant select on public.patient_next_appointment, public.patient_payment_summary to authenticated;
+-- Producción no tiene todas las vistas de las migraciones: solo se toca la que exista.
+do $$
+declare v text;
+begin
+  foreach v in array array['patient_next_appointment', 'patient_payment_summary'] loop
+    if to_regclass('public.' || v) is null then continue; end if;
+    execute format('alter view public.%I set (security_invoker = true)', v);
+    execute format('revoke all on public.%I from public, anon, authenticated', v);
+    execute format('grant select on public.%I to authenticated', v);
+  end loop;
+end $$;
 
 -- 2. security definer sin comprobar quién llama: solo el servidor.
 revoke all on function public.create_default_branch(uuid, text) from public, anon, authenticated;
