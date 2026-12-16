@@ -16,6 +16,7 @@ import { buildPhone } from '@/lib/booking-format'
 import { GoogleButton } from '@/components/auth/google-button'
 import { readDemoHandoff, clearDemoHandoff, type DemoHandoff } from '@/lib/demo/handoff'
 import { track, getFunnelSession } from '@/lib/funnel/client'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 const s = {
   label: { display: 'block', fontSize: 13, fontWeight: 500, color: '#888', marginBottom: 7, fontFamily: 'inherit' } as React.CSSProperties,
@@ -146,7 +147,7 @@ export default function RegisterPage() {
     supabase.auth.getUser().then(async ({ data }) => {
       const u = data.user
       if (!u) { setChecking(false); return }
-      if (u.user_metadata?.organization_id) {
+      if (organizationIdOf(u)) {
         const info = await fetch('/api/onboarding/next').then(res => res.json()).catch(() => null)
         setExisting({ email: info?.email ?? u.email ?? '', orgName: info?.orgName ?? null, next: info?.next ?? '/appointments' })
         setChecking(false)
@@ -170,8 +171,8 @@ export default function RegisterPage() {
   }
 
   // Google ya inició sesión: si ya tiene negocio va al paso que le toca; si no, completa los datos aquí
-  function handleGoogleSignedIn(u: { id: string; email?: string | null; user_metadata?: Record<string, unknown> }) {
-    if (u.user_metadata?.organization_id) { goToNextStep(); return }
+  function handleGoogleSignedIn(u: { id: string; email?: string | null; user_metadata?: Record<string, unknown>; app_metadata?: Record<string, unknown> }) {
+    if (organizationIdOf(u)) { goToNextStep(); return }
     const full = String(u.user_metadata?.full_name ?? u.user_metadata?.name ?? '')
     setGoogleUser({ id: u.id, email: u.email ?? '', firstName: full.split(' ')[0] })
   }

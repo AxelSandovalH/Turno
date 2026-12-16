@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { runSetupAssistant, type SetupMessage } from '@/lib/setup/assistant'
 import { recordFunnel } from '@/lib/funnel/server'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 export const maxDuration = 60
 const PER_ORG_PER_DAY = 150
@@ -11,7 +12,7 @@ const PER_ORG_PER_DAY = 150
 export async function POST(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const orgId = user?.user_metadata?.organization_id as string | undefined
+  const orgId = organizationIdOf(user)
   if (!user || !orgId) return NextResponse.json({ error: 'Inicia sesión para continuar.' }, { status: 401 })
   if (!process.env.ANTHROPIC_API_KEY) return NextResponse.json({ error: 'El asistente no está disponible por ahora.' }, { status: 503 })
 

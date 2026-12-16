@@ -15,6 +15,7 @@ import { GettingStartedServer } from '@/components/dashboard/getting-started-ser
 import { staffLabel as getStaffLabel } from '@/lib/business-type'
 import { hasCapability, getProfile } from '@/lib/profiles/registry'
 import type { Appointment } from '@/types/database'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 interface Props {
   searchParams: Promise<{ view?: string; date?: string }>
@@ -29,7 +30,7 @@ export default async function AppointmentsPage({ searchParams }: Props) {
   if (!user) redirect('/login')
 
   // Negocios de pedidos y delivery no usan agenda: su pantalla principal es Pedidos
-  const { data: orgType } = await createServiceClient().from('organizations').select('business_type, slug').eq('id', user.user_metadata?.organization_id).single()
+  const { data: orgType } = await createServiceClient().from('organizations').select('business_type, slug').eq('id', organizationIdOf(user)).single()
   // Red de sitios (CMC): al abrir el panel se llega al calendario operativo; Citas se abre desde el menú (?view=)
   if (!params.view && !params.date && networkFor(orgType?.slug)) redirect('/red')
   if (orgType && !hasCapability(orgType.business_type, 'appointments')) {
@@ -37,7 +38,8 @@ export default async function AppointmentsPage({ searchParams }: Props) {
   }
 
   const service = createServiceClient()
-  const organizationId = user.user_metadata?.organization_id
+  const organizationId = organizationIdOf(user)
+  if (!organizationId) redirect('/login')
 
   const { data: orgTz } = await service.from('organizations').select('timezone').eq('id', organizationId).single()
   const tz = orgTz?.timezone || 'America/Mexico_City'

@@ -4,13 +4,14 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { hasCapability } from '@/lib/profiles/registry'
 import { getSetupProgress } from '@/lib/setup/progress'
 import { SetupChat } from './setup-chat'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 export const metadata = { title: 'Asistente de configuración' }
 
 export default async function SetupPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const orgId = user?.user_metadata?.organization_id
+  const orgId = organizationIdOf(user)
   if (!user || !orgId) redirect('/login')
 
   const db = createServiceClient()

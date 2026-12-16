@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { stripe } from '@/lib/stripe'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 // Portal de cliente de Stripe: cambiar tarjeta, ver facturas y cancelar la suscripción.
 // Si el portal aún no tiene configuración se crea aquí, para no depender del dashboard de Stripe.
@@ -27,7 +28,7 @@ async function portalConfigurationId(): Promise<string> {
 export async function POST() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const orgId = user?.user_metadata?.organization_id
+  const orgId = organizationIdOf(user)
   if (!user || !orgId) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
 
   const db = createServiceClient()

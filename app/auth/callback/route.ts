@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { isPlanKey } from '@/lib/plans'
+import { isPlatformAdminUser, organizationIdOf } from '@/lib/auth-claims'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
@@ -11,11 +12,10 @@ export async function GET(request: Request) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
     if (!error && data.user) {
-      const meta = data.user.user_metadata ?? {}
-      if (meta.is_platform_admin) {
+      if (isPlatformAdminUser(data.user)) {
         return NextResponse.redirect(`${origin}/admin`)
       }
-      if (meta.organization_id) {
+      if (organizationIdOf(data.user)) {
         return NextResponse.redirect(`${origin}/appointments`)
       }
       // Usuario de Google sin negocio todavía: completa los datos en el registro,

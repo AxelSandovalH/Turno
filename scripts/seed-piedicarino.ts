@@ -167,14 +167,14 @@ async function seedUser(org: { id: string; name: string }) {
   let userId: string
   if (existingUser) {
     userId = existingUser.id
-    await service.auth.admin.updateUserById(userId, { user_metadata: { organization_id: org.id } })
+    await service.auth.admin.updateUserById(userId, { app_metadata: { organization_id: org.id } })
     console.log(`  ↳ Usuario ya existía (${userId})`)
   } else {
     const { data: newUser, error } = await service.auth.admin.createUser({
       email: DEMO_EMAIL,
       password: DEMO_PASSWORD,
       email_confirm: true,
-      user_metadata: { organization_id: org.id },
+      app_metadata: { organization_id: org.id },
     })
     if (error || !newUser.user) { console.error('Error:', error?.message); return }
     userId = newUser.user.id

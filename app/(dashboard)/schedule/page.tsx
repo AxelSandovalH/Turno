@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { redirect } from 'next/navigation'
 import { staffLabel as getStaffLabel } from '@/lib/business-type'
 import { ScheduleManager } from './schedule-manager'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 export default async function SchedulePage() {
   const supabase = await createClient()
@@ -10,7 +11,8 @@ export default async function SchedulePage() {
   if (!user) redirect('/login')
 
   const service = createServiceClient()
-  const organizationId = user.user_metadata?.organization_id
+  const organizationId = organizationIdOf(user)
+  if (!organizationId) redirect('/login')
 
   const { data: org } = await service.from('organizations').select('business_type').eq('id', organizationId).single()
   const staffLabel = getStaffLabel(org?.business_type, true)

@@ -39,7 +39,7 @@ declare
     ['Examen General de Orina', 'Glucosa en orina', 'mg/dL', 'Negativo']
   ];
 begin
-  select (u.raw_user_meta_data->>'organization_id')::uuid into v_org
+  select (u.raw_app_meta_data->>'organization_id')::uuid into v_org
   from auth.users u where lower(u.email) = 'jsandovalh18@gmail.com';
   if v_org is null then
     raise exception 'Jair aún no se registra con giro Laboratorio (jsandovalh18@gmail.com)';

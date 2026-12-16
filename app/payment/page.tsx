@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { PaymentClient } from './payment-client'
 import { segmentForType } from '@/lib/plans'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 export default async function PaymentPage({ searchParams }: { searchParams: Promise<{ renew?: string }> }) {
   const { renew } = await searchParams
@@ -10,7 +11,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const orgId = user.user_metadata?.organization_id
+  const orgId = organizationIdOf(user)
   if (!orgId) redirect('/onboarding')
 
   const db = createServiceClient()

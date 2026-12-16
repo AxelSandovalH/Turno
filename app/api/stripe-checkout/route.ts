@@ -4,6 +4,7 @@ import { recordFunnel } from '@/lib/funnel/server'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { PLANS, resolvePlan, isPlanKey, isPrepaidMonths, planKeyFor, planKeyForOrg, planLineItems, segmentForType, trialEligible, TRIAL_DAYS } from '@/lib/plans'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}))
@@ -12,7 +13,7 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
 
-  const orgId = user.user_metadata?.organization_id
+  const orgId = organizationIdOf(user)
   if (!orgId) return NextResponse.json({ error: 'Sin organización' }, { status: 400 })
 
   const db = createServiceClient()

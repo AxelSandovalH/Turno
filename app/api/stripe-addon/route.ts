@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { addAssistant, removeAssistant } from '@/lib/billing'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 // Agrega el Asistente de WhatsApp a la suscripción del negocio logueado.
 export async function POST() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const orgId = user?.user_metadata?.organization_id
+  const orgId = organizationIdOf(user)
   if (!user || !orgId) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
 
   const result = await addAssistant(orgId)
@@ -18,7 +19,7 @@ export async function POST() {
 export async function DELETE() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const orgId = user?.user_metadata?.organization_id
+  const orgId = organizationIdOf(user)
   if (!user || !orgId) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
 
   const result = await removeAssistant(orgId)

@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { redirect } from 'next/navigation'
 import { ServiceList } from './service-list'
 import { hasCapability } from '@/lib/profiles/registry'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 export default async function ServicesPage() {
   const supabase = await createClient()
@@ -10,7 +11,8 @@ export default async function ServicesPage() {
   if (!user) redirect('/login')
 
   const service = createServiceClient()
-  const organizationId = user.user_metadata?.organization_id
+  const organizationId = organizationIdOf(user)
+  if (!organizationId) redirect('/login')
 
   const [{ data: services }, { data: org }] = await Promise.all([
     service

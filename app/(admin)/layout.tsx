@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { ThemeSwitch } from '@/components/ui/theme-switch'
 import Link from 'next/link'
 import { LayoutDashboard, LogOut, Tag, Smartphone, Megaphone, Filter } from 'lucide-react'
+import { isPlatformAdminUser } from '@/lib/auth-claims'
 
 const NAV = [
   { href: '/admin', label: 'Organizaciones', icon: LayoutDashboard },
@@ -16,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user || !user.user_metadata?.is_platform_admin) redirect('/login')
+  if (!user || !isPlatformAdminUser(user)) redirect('/login')
 
   return (
     <div className="min-h-screen bg-background text-foreground flex">

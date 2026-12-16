@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { Spinner } from '@/components/ui/spinner'
 import { GoogleButton } from '@/components/auth/google-button'
+import { isPlatformAdminUser, organizationIdOf } from '@/lib/auth-claims'
 
 const s = {
   label: { display: 'block', fontSize: 13, fontWeight: 500, color: '#888', marginBottom: 7, fontFamily: 'inherit' } as React.CSSProperties,
@@ -30,8 +31,7 @@ export default function LoginPage() {
     setLoading(true)
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) { toast.error(error.message); setLoading(false); return }
-    const meta = data.user?.user_metadata ?? {}
-    if (meta.is_platform_admin) {
+    if (isPlatformAdminUser(data.user)) {
       router.push('/admin')
     } else {
       router.push('/appointments')
@@ -40,9 +40,8 @@ export default function LoginPage() {
   }
 
   // Google ya inició sesión: admin al panel de plataforma, con negocio a su panel, sin negocio a crearlo
-  function handleGoogleSignedIn(u: { user_metadata?: Record<string, unknown> }) {
-    const meta = u.user_metadata ?? {}
-    router.push(meta.is_platform_admin ? '/admin' : meta.organization_id ? '/appointments' : '/register')
+  function handleGoogleSignedIn(u: { app_metadata?: Record<string, unknown> }) {
+    router.push(isPlatformAdminUser(u) ? '/admin' : organizationIdOf(u) ? '/appointments' : '/register')
     router.refresh()
   }
 

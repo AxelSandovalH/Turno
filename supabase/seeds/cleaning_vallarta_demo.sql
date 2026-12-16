@@ -15,7 +15,7 @@ declare
   r record; v_id uuid; d int; s int; p int; k int; v_day date; v_start time; v_end time;
   v_from timestamptz; v_to timestamptz; v_deadline timestamptz; v_past boolean;
 begin
-  select (u.raw_user_meta_data->>'organization_id')::uuid into v_org from auth.users u where lower(u.email) = lower(v_email);
+  select (u.raw_app_meta_data->>'organization_id')::uuid into v_org from auth.users u where lower(u.email) = lower(v_email);
   if v_org is null then raise exception 'Ese correo aún no se registra (%)', v_email; end if;
 
   -- Candado: nunca borrar datos de un negocio que no sea esta demo

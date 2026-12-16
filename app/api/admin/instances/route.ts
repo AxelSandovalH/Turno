@@ -3,12 +3,13 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getInstanceStatus } from '@/lib/ultramsg'
 import { normalizeInstanceId } from '@/lib/whatsapp-connection'
+import { isPlatformAdminUser } from '@/lib/auth-claims'
 
 // Agrega una instancia de UltraMsg a la reserva. Solo administradores de la plataforma.
 export async function POST(req: Request) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user?.user_metadata?.is_platform_admin) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
+  if (!isPlatformAdminUser(user)) return NextResponse.json({ error: 'No autorizado' }, { status: 403 })
 
   const body = await req.json().catch(() => null)
   const instance = normalizeInstanceId(String(body?.instanceId ?? ''))

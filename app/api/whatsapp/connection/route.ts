@@ -3,13 +3,14 @@ import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getInstanceQr, getInstanceStatus, instanceAction, configureInstanceWebhook, sendMessage, type InstanceState } from '@/lib/ultramsg'
 import { claimInstanceForOrg, WEBHOOK_URL } from '@/lib/whatsapp-connection'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 // Conexión de WhatsApp del negocio logueado. El token de UltraMsg nunca sale del servidor.
 
 async function loadOrg() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const orgId = user?.user_metadata?.organization_id
+  const orgId = organizationIdOf(user)
   if (!user || !orgId) return { error: NextResponse.json({ error: 'No autorizado' }, { status: 401 }) }
   const db = createServiceClient()
   const { data: org } = await db

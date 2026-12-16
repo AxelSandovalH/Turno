@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 import { sendMessage } from '@/lib/ultramsg'
 import { stripeFor } from '@/lib/org-stripe'
 import { statusMessage, type OrderStatus } from '@/lib/orders'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 const STATUSES: OrderStatus[] = ['pending', 'preparing', 'on_the_way', 'delivered', 'cancelled']
 
@@ -12,7 +13,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  const organizationId = user?.user_metadata?.organization_id
+  const organizationId = organizationIdOf(user)
   if (!user || !organizationId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
   const body = await req.json().catch(() => null)

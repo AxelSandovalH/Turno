@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { runAgent } from '@/lib/agent/agent'
 import { createServiceClient } from '@/lib/supabase/service'
 import { hasCapability } from '@/lib/profiles/registry'
+import { organizationIdOf } from '@/lib/auth-claims'
 
 export const maxDuration = 60
 
@@ -11,7 +12,7 @@ export async function POST(req: Request) {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
 
-  const organizationId = user.user_metadata?.organization_id
+  const organizationId = organizationIdOf(user)
   if (!organizationId) return NextResponse.json({ error: 'Sin organización' }, { status: 400 })
 
   const { message } = await req.json()

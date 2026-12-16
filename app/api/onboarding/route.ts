@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/service'
+import { onboardingAccount } from '@/lib/onboarding-account'
 import { stripe } from '@/lib/stripe'
 import { planHasBot } from '@/lib/plans'
 import { resend, FROM } from '@/lib/resend'
@@ -45,12 +46,17 @@ async function trialEndIso(subId: string): Promise<string | null> {
 }
 
 export async function POST(req: Request) {
-  const { userId, name, slug, whatsappNumber, email, businessType, stripeSessionId, demoPlan, funnelSession } = await req.json()
-  if (!userId || !name || !whatsappNumber) {
+  const { userId: claimedUserId, name, slug, whatsappNumber, businessType, stripeSessionId, demoPlan, funnelSession } = await req.json()
+  if (!name || !whatsappNumber) {
     return NextResponse.json({ error: 'Faltan campos requeridos' }, { status: 400 })
   }
 
   const db = createServiceClient()
+
+  // La cuenta que recibe el negocio sale de la sesión, no del cuerpo de la petición
+  const account = await onboardingAccount(db, claimedUserId)
+  if (!account.ok) return NextResponse.json({ error: account.error }, { status: account.status })
+  const { userId, email } = account
 
   // Generate a clean, unique slug from the business name
   const baseSlug = slugify(slug || name)
@@ -107,13 +113,13 @@ export async function POST(req: Request) {
     name: name,
     role: 'Dueño',
     is_owner: true,
-    email: email ?? null,
+    email,
     is_active: true,
   })
 
-  // Assign org to user metadata
+  // Liga la cuenta al negocio. app_metadata solo lo escribe el servidor: es la fuente de verdad de los permisos
   const { error: metaError } = await db.auth.admin.updateUserById(userId, {
-    user_metadata: { organization_id: org.id },
+    app_metadata: { organization_id: org.id },
   })
 
   if (metaError) return NextResponse.json({ error: metaError.message }, { status: 500 })

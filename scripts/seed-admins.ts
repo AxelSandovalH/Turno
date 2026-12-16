@@ -60,7 +60,7 @@ async function main() {
 
     // Set is_platform_admin = true, clear organization_id
     await service.auth.admin.updateUserById(userId, {
-      user_metadata: { is_platform_admin: true, organization_id: null },
+      app_metadata: { is_platform_admin: true, organization_id: null },
     })
     console.log(`  ↳ Set is_platform_admin: true, cleared organization_id`)
     console.log(`  ✓ Done\n`)
@@ -81,12 +81,12 @@ async function main() {
       if (existingUser) {
         userId = existingUser.id
         await service.auth.admin.updateUserById(userId, {
-          user_metadata: { organization_id: org.id, is_platform_admin: false },
+          app_metadata: { organization_id: org.id, is_platform_admin: false },
         })
       } else {
         const { data: newUser, error } = await service.auth.admin.createUser({
           email: admin.email, password: 'Turno2024!', email_confirm: true,
-          user_metadata: { organization_id: org.id },
+          app_metadata: { organization_id: org.id },
         })
         if (error || !newUser.user) { console.error(`  ↳ Create failed:`, error?.message); continue }
         userId = newUser.user.id

@@ -10,7 +10,7 @@ declare
   v_org uuid;
   v_user uuid;
 begin
-  select (u.raw_user_meta_data->>'organization_id')::uuid, u.id into v_org, v_user from auth.users u where lower(u.email) = lower(v_email);
+  select (u.raw_app_meta_data->>'organization_id')::uuid, u.id into v_org, v_user from auth.users u where lower(u.email) = lower(v_email);
   if v_org is null then raise exception 'No hay cuenta registrada con ese correo (%)', v_email; end if;
 
   update public.organizations set business_type = 'events', subscription_status = 'active', whatsapp_bot_enabled = false where id = v_org;
