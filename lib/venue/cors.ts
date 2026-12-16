@@ -26,6 +26,7 @@ export function json(req: Request, body: unknown, init: { status?: number; origi
   })
 }
 
-export function preflight(req: Request) {
-  return new NextResponse(null, { status: 204, headers: corsHeaders(req) })
+export function preflight(req: Request, origins?: unknown) {
+  // Como handler directo de Next, el segundo argumento es el contexto de la ruta, no una lista
+  return new NextResponse(null, { status: 204, headers: corsHeaders(req, Array.isArray(origins) ? origins : []) })
 }

@@ -1,10 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/lib/supabase/service'
-import { loadExperienceOrg } from '@/lib/experiences'
+import { experiencePreflight, loadExperienceOrg } from '@/lib/experiences'
 import { canManage } from '@/lib/experiences-auth'
-import { json, preflight } from '@/lib/venue/cors'
+import { json } from '@/lib/venue/cors'
 
-export const OPTIONS = preflight
+export const OPTIONS = experiencePreflight
 
 // 8 intentos por IP cada 10 minutos, además del límite propio de Supabase Auth
 const hits = new Map<string, number[]>()

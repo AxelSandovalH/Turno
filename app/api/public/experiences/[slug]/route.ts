@@ -1,8 +1,8 @@
 import { createServiceClient } from '@/lib/supabase/service'
-import { loadExperienceOrg } from '@/lib/experiences'
-import { json, preflight } from '@/lib/venue/cors'
+import { experiencePreflight, loadExperienceOrg } from '@/lib/experiences'
+import { json } from '@/lib/venue/cors'
 
-export const OPTIONS = preflight
+export const OPTIONS = experiencePreflight
 
 /** Próximas experiencias de un negocio para su sitio. Sin datos de clientes. */
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {

@@ -1,9 +1,9 @@
 import { createServiceClient } from '@/lib/supabase/service'
 import { getOrgStripe } from '@/lib/org-stripe'
-import { loadExperienceOrg } from '@/lib/experiences'
-import { json, preflight } from '@/lib/venue/cors'
+import { experiencePreflight, loadExperienceOrg } from '@/lib/experiences'
+import { json } from '@/lib/venue/cors'
 
-export const OPTIONS = preflight
+export const OPTIONS = experiencePreflight
 
 const clean = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
 

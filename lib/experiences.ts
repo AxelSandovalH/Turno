@@ -2,6 +2,8 @@ import type Stripe from 'stripe'
 import type { createServiceClient } from '@/lib/supabase/service'
 import { markEventRegistrationPaid } from '@/lib/events-paid'
 import { parseVenueSettings } from '@/lib/venue/settings'
+import { createServiceClient as serviceClient } from '@/lib/supabase/service'
+import { preflight } from '@/lib/venue/cors'
 
 type DB = ReturnType<typeof createServiceClient>
 
@@ -23,4 +25,10 @@ export async function handleExperienceSession(db: DB, session: Stripe.Checkout.S
   } else if (kind === 'expired' && reg.status === 'pending') {
     await db.from('event_registrations').update({ status: 'cancelled' }).eq('id', reg.id)
   }
+}
+
+/** Preflight CORS: necesita los orígenes del negocio; sin ellos el navegador bloquea login, panel y reservas. */
+export async function experiencePreflight(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const org = await loadExperienceOrg(serviceClient(), (await params).slug)
+  return preflight(req, org?.origins)
 }

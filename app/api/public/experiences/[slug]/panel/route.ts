@@ -1,9 +1,9 @@
 import { createServiceClient } from '@/lib/supabase/service'
-import { loadExperienceOrg } from '@/lib/experiences'
+import { experiencePreflight, loadExperienceOrg } from '@/lib/experiences'
 import { panelUser } from '@/lib/experiences-auth'
-import { json, preflight } from '@/lib/venue/cors'
+import { json } from '@/lib/venue/cors'
 
-export const OPTIONS = preflight
+export const OPTIONS = experiencePreflight
 
 type Ctx = { params: Promise<{ slug: string }> }
 const clean = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max)
