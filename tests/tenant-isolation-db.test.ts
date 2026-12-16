@@ -70,6 +70,8 @@ beforeAll(async () => {
   await newUser(NUEVO, 'nuevo@example.com', {})
   await newUser(ADMIN, 'axesan917@gmail.com', { is_platform_admin: true })
   await newUser(FALSO, 'falso@example.com', { is_platform_admin: true })
+  // Acceso al panel de experiencias (lib/experiences-auth.ts): la 072 no debe borrarlo
+  await db.query(`update auth.users set raw_app_meta_data = '{"panel_org": "otra-clave"}' where id = $1`, [ANA])
 })
 
 describe('antes de la 072 (la falla)', () => {
@@ -87,6 +89,7 @@ describe('con la 072', () => {
   it('cada usuario existente conserva su negocio', async () => {
     expect(await customers(ANA)).toEqual(['cliente de A'])
     expect(await customers(BETO)).toEqual(['cliente de B'])
+    expect(await appMeta(ANA)).toEqual({ organization_id: orgA, panel_org: 'otra-clave' })
   })
 
   it('cambiar user_metadata no da acceso: ni leer, ni modificar, ni insertar en otro negocio', async () => {
