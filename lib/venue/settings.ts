@@ -19,6 +19,10 @@ export interface VenuePublic {
   longitude?: number
   /** Sitio propio del negocio (https://dominio, sin / final): ahí vive su página de reservas */
   site_url?: string
+  /** Remitente de los correos del negocio, p. ej. "Mi Club <reservas@miclub.com>". Su dominio debe estar verificado en Resend. */
+  email_from?: string
+  /** A dónde llegan las respuestas de las clientas */
+  reply_to?: string
 }
 
 export interface VenueSettings {
