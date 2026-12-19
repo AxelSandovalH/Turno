@@ -103,6 +103,26 @@ export function FreeEventPanel({ ev, regs: initial, winners: initialWinners, bas
     } finally { setBusy(false) }
   }
 
+  async function remindNow() {
+    if (busy) return
+    const n = regs.filter(r => r.whatsapp_consent && r.status !== 'cancelled').length
+    if (!confirm(`¿Mandar ahora el recordatorio por WhatsApp a los registrados con consentimiento (hasta ${n})? Ya no se les mandará a las 8:00 pm.`)) return
+    setBusy(true)
+    let total = 0, bad = 0
+    try {
+      for (let i = 0; i < 12; i++) {
+        const res = await fetch('/api/events/remind-now', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event_id: ev.id }) })
+        const j = await res.json()
+        if (!res.ok) { toast.error(j.error ?? 'No se pudo enviar'); break }
+        total += j.sent; bad += j.failed
+        toast.message(`Enviados ${total}${j.remaining ? ` · faltan ${j.remaining}` : ''}`)
+        if (!j.remaining || (!j.sent && j.failed)) break
+      }
+      if (bad) toast.error(`${bad} no se pudieron enviar. Revisa que WhatsApp esté conectado y vuelve a intentar.`)
+      else toast.success(`Recordatorio enviado a ${total}`)
+    } finally { setBusy(false) }
+  }
+
   function csv() {
     const head = ['Folio', 'Nombre', 'WhatsApp', 'Personas', 'Acepta WhatsApp', 'Confirmación enviada', 'Registrado', 'Check-in', 'Ganador rifa']
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
@@ -125,6 +145,7 @@ export function FreeEventPanel({ ev, regs: initial, winners: initialWinners, bas
         </div>
         <div className="grid grid-cols-2 gap-2 md:flex">
           <button onClick={() => { navigator.clipboard.writeText(link); toast.success('Link copiado') }} className="rounded-lg border px-3 py-2.5 text-sm">Copiar link</button>
+          <button onClick={remindNow} disabled={busy} className="rounded-lg border border-violet-500 px-3 py-2.5 text-sm font-medium text-violet-600 disabled:opacity-60">📲 Enviar recordatorio ahora</button>
           <button onClick={csv} className="rounded-lg bg-green-600 px-3 py-2.5 text-sm font-medium text-white">Exportar CSV</button>
         </div>
       </div>

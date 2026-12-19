@@ -290,3 +290,11 @@
 html { scroll-behavior: smooth; }
 section[id] { scroll-margin-top: 64px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Loaders para peticiones lentas (Stripe) */
+@keyframes ld-spin { to { transform: rotate(360deg); } }
+@keyframes ld-bounce { 0%,80%,100% { transform: scale(.5); opacity:.4; } 40% { transform: scale(1); opacity:1; } }
+@keyframes ld-bars { 0%,40%,100% { transform: scaleY(.4); } 20% { transform: scaleY(1); } }
+@keyframes ld-pulse { 0% { transform: scale(.6); opacity:.9; } 100% { transform: scale(1.6); opacity:0; } }
+@keyframes ld-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { [class^="ld-"], [class*=" ld-"] { animation-duration: 3s !important; } }

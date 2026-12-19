@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { requireOrganization } from '@/lib/auth'
 import { createServiceClient } from '@/lib/supabase/service'
 import { networkFor, siteForSource, siteLogo } from '@/lib/network'
+import { responsibleOf } from '@/lib/network-links'
 import { ReservasWebClient } from '../../reservas-web/reservas-web-client'
 
 /** Módulo de un sitio de la red: sus cobros y reservas. */
@@ -17,7 +18,11 @@ export default async function NetworkSitePage({ params }: { params: Promise<{ si
   const { data, error } = await createServiceClient().from('web_bookings')
     .select('id, source, service_name, customer_name, customer_phone, customer_email, booking_date, booking_time, location, notes, currency, paid_amount, total_amount, stripe_url, status, created_at')
     .eq('organization_id', organization.id).order('created_at', { ascending: false }).limit(1000)
-  const rows = (data ?? []).filter(r => siteForSource(network, r.source)?.key === site.key)
+  const all = (data ?? []).filter(r => siteForSource(network, r.source)?.key === site.key)
+  // Los links del panel sin pagar no son cobros: se ven y se cancelan en Links de pago
+  const unpaidLink = (r: (typeof all)[number]) => !!responsibleOf(r.notes) && Number(r.paid_amount) === 0
+  const rows = all.filter(r => !unpaidLink(r))
+  const waiting = all.filter(r => unpaidLink(r) && r.status !== 'cancelled').length
 
   const live = rows.filter(r => r.status !== 'cancelled')
   const total = (currency: string) => live.filter(r => r.currency === currency).reduce((s, r) => s + Number(r.paid_amount), 0)
@@ -50,6 +55,10 @@ export default async function NetworkSitePage({ params }: { params: Promise<{ si
           </div>
         ))}
       </div>
+
+      {waiting > 0 && (
+        <Link href="/red/links" className="block rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm">⏳ {waiting} {waiting === 1 ? 'link sin pagar' : 'links sin pagar'} →</Link>
+      )}
 
       {rows.length === 0
         ? <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Todavía no ha llegado ningún cobro de {site.domain}. Aparecerán aquí cuando el sitio los avise a Turno.</p>

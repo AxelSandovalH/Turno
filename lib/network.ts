@@ -17,6 +17,7 @@ export interface Network { name: string; sites: NetworkSite[] }
 const CMC: Network = {
   name: 'Red CMC',
   sites: [
+    { key: 'cmc-pharmacy-cabo', name: 'CMC Pharmacy Cabo', domain: 'cmcpharmacycabo.com', color: '#10b981' },
     { key: 'cabo-walk-in-clinic', name: 'Cabo Walk-In Clinic', domain: 'cabowalkinclinic.com', color: '#ef4444' },
     { key: 'cvu-pharmacy', name: 'CVU Pharmacy', domain: 'cvupharmacy.com', color: '#3b82f6' },
     { key: 'pharmacydoctors', name: 'PharmacyDoctors', domain: 'pharmacydoctors.com', color: '#a855f7' },

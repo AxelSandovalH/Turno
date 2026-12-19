@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PendingButton } from '@/components/ui/loaders'
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { syncNetworkFromStripe, diagnoseUnknown, type StripeShape } from '@/lib/network-stripe'
@@ -92,7 +93,7 @@ export default async function NetworkCalendarPage({ searchParams }: { searchPara
           <Link href={sitio ? `/red?sitio=${sitio}` : '/red'} className="rounded-lg border border-border px-3 py-1.5">Hoy</Link>
           <Link href={link(addMonths(month, 1))} aria-label="Mes siguiente" className="rounded-lg border border-border px-3 py-1.5">›</Link>
           <Link href="/red/links" className="rounded-lg border border-border px-3 py-1.5 font-medium max-md:ml-auto">+ Link<span className="max-md:hidden"> de pago</span></Link>
-          <form action={sync}><button className="rounded-lg bg-violet-600 px-3 py-1.5 font-medium text-white">Sincronizar<span className="max-md:hidden"> con Stripe</span></button></form>
+          <form action={sync}><PendingButton pendingText="Sincronizando…" className="rounded-lg bg-violet-600 px-3 py-1.5 font-medium text-white">Sincronizar<span className="max-md:hidden"> con Stripe</span></PendingButton></form>
         </div>
       </div>
 

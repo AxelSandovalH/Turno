@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { requireOrganization } from '@/lib/auth'
+import { LinkForm, CopyButton, type CreateResult } from './link-form'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getOrgStripe } from '@/lib/org-stripe'
 import { networkFor, siteForSource } from '@/lib/network'
@@ -13,7 +14,7 @@ async function context() {
   return { organization, network }
 }
 
-async function createLink(form: FormData) {
+async function createLink(form: FormData): Promise<CreateResult> {
   'use server'
   const { organization, network } = await context()
   const text = (k: string, max: number) => String(form.get(k) ?? '').trim().slice(0, max)
@@ -23,9 +24,16 @@ async function createLink(form: FormData) {
   const amount = Math.round(Number(form.get('amount')) * 100) / 100
   const db = createServiceClient()
   const { data: person } = await db.from('staff').select('name').eq('id', text('staff', 60)).eq('organization_id', organization.id).maybeSingle()
-  if (!site || !service || !person || !/^\d{4}-\d{2}-\d{2}$/.test(date) || (time && !/^\d{2}:\d{2}$/.test(time)) || !(amount >= 1 && amount <= 100000)) redirect('/red/links?error=datos')
+  if (!site || !service || !person || !/^\d{4}-\d{2}-\d{2}$/.test(date) || (time && !/^\d{2}:\d{2}$/.test(time)) || !(amount >= 1 && amount <= 100000)) return { error: 'Revisa los datos del link.' }
 
-  let failed = false
+  // Si hace menos de un minuto se creó uno idéntico y sin pagar, se devuelve ese en lugar de crear otro
+  const same = db.from('web_bookings').select('stripe_url').eq('organization_id', organization.id).eq('source', site.domain).eq('service_name', service)
+    .eq('booking_date', date).eq('total_amount', amount).eq('currency', currency).eq('paid_amount', 0).neq('status', 'cancelled')
+    .like('notes', `${PANEL_LINK_NOTE}%`).gte('created_at', new Date(Date.now() - 60_000).toISOString())
+  const { data: recent } = await (client ? same.eq('customer_name', client) : same.is('customer_name', null)).limit(1)
+  if (recent?.[0]?.stripe_url) return { url: recent[0].stripe_url }
+
+  let url = ''
   try {
     const acct = await getOrgStripe(organization.id)
     if (!acct) throw new Error('sin Stripe propio')
@@ -45,12 +53,12 @@ async function createLink(form: FormData) {
       await acct.client.paymentLinks.update(link.id, { active: false })
       throw new Error(error.message)
     }
+    url = link.url
   } catch (err) {
     console.error('[red] no se pudo crear el link', err)
-    failed = true
   }
   revalidatePath('/red/links')
-  redirect(`/red/links?${failed ? 'error=stripe' : 'ok=1'}`)
+  return url ? { url } : { error: 'Stripe no aceptó la operación. Revisa que la llave del negocio permita crear links de pago.' }
 }
 
 async function cancelLink(form: FormData) {
@@ -71,9 +79,9 @@ async function cancelLink(form: FormData) {
 }
 
 /** Links de pago creados por el equipo, cada uno con su responsable y su fecha en el calendario. */
-export default async function NetworkLinksPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
+export default async function NetworkLinksPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { organization, network } = await context()
-  const { ok, error } = await searchParams
+  const { error } = await searchParams
   const db = createServiceClient()
   const [{ data: staff }, { data: rows }] = await Promise.all([
     db.from('staff').select('id, name').eq('organization_id', organization.id).eq('is_active', true).order('name'),
@@ -85,10 +93,9 @@ export default async function NetworkLinksPage({ searchParams }: { searchParams:
   return (
     <div className="max-w-4xl space-y-5">
       <h1 className="text-2xl font-bold tracking-tight">Links de pago</h1>
-      {ok && <p className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm">Link creado. Cópialo de la lista y envíaselo al cliente.</p>}
-      {error && <p className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm">{error === 'datos' ? 'Revisa los datos del link.' : 'Stripe no aceptó la operación. Revisa que la llave del negocio permita crear links de pago.'}</p>}
+      {error && <p className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm">No se pudo cancelar el link en Stripe.</p>}
 
-      <form action={createLink} className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2">
+      <LinkForm action={createLink}>
         <label className="text-xs">Sitio<select name="site" required className={field}>{network.sites.map(s => <option key={s.key} value={s.key}>{s.name}</option>)}</select></label>
         <label className="text-xs">Responsable<select name="staff" required className={field}><option value="">Elige…</option>{(staff ?? []).map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         <label className="text-xs">Servicio<input name="service" required className={field} /></label>
@@ -97,8 +104,7 @@ export default async function NetworkLinksPage({ searchParams }: { searchParams:
         <label className="text-xs">Moneda<select name="currency" className={field}><option value="usd">USD</option><option value="mxn">MXN</option></select></label>
         <label className="text-xs">Fecha del servicio<input name="date" type="date" required className={field} /></label>
         <label className="text-xs">Hora (opcional)<input name="time" type="time" className={field} /></label>
-        <button className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white sm:col-span-2">Crear link</button>
-      </form>
+      </LinkForm>
 
       <div className="space-y-2">
         {(rows ?? []).map(r => {
@@ -114,6 +120,7 @@ export default async function NetworkLinksPage({ searchParams }: { searchParams:
               {!paid && !cancelled && (
                 <div className="mt-2 flex flex-wrap items-center gap-3">
                   <input readOnly value={r.stripe_url ?? ''} aria-label="Link de pago" className="min-w-0 flex-1 rounded border border-border bg-muted/40 px-2 py-1 text-xs" />
+                  <CopyButton url={r.stripe_url ?? ''} />
                   <form action={cancelLink}><input type="hidden" name="id" value={r.id} /><button className="text-xs text-red-500 underline">Cancelar link</button></form>
                 </div>
               )}
