@@ -18,6 +18,13 @@ describe('correo de experiencias', () => {
     expect(experienceEmail({ ...receipt, paid: 3380 }).html).not.toContain('Saldo por pagar')
   })
 
+  it('incluye la fecha límite del saldo y las políticas', async () => {
+    const { experienceEmail } = await import('../lib/experience-email')
+    const { html } = experienceEmail({ ...receipt, balanceDue: '16 de enero', policies: ['No reembolsable <x>'] })
+    expect(html).toContain('16 de enero')
+    expect(html).toContain('No reembolsable &lt;x&gt;')
+  })
+
   it('usa el remitente del negocio y reply-to', async () => {
     send.mockResolvedValue({})
     const { sendExperienceEmail } = await import('../lib/experience-email')

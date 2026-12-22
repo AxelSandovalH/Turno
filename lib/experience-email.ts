@@ -7,6 +7,7 @@ const money = (n: number) => `$${Number(n).toLocaleString('es-MX')}`
 export interface ExperienceReceipt {
   business: string; name: string; email: string; title: string; when: string; place: string | null
   code: string; qty: number; total: number; paid: number
+  balanceDue?: string; policies?: string[]
 }
 export interface Sender { from?: string; replyTo?: string }
 
@@ -23,9 +24,10 @@ export function experienceEmail(r: ExperienceReceipt) {
 <p>¡Hola ${esc(r.name)}! Tu lugar en <b>${esc(r.title)}</b> está confirmado.</p>
 <p style="font-size:26px;letter-spacing:3px;border:2px dashed #c98a93;border-radius:12px;text-align:center;padding:12px;color:#96485a">${esc(r.code)}</p>
 <table style="width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:14px">
-${row('Fecha', esc(r.when))}${r.place ? row('Lugar', esc(r.place)) : ''}${row('Lugares', String(r.qty))}${row('Pagado', money(r.paid))}${due > 0 ? row('Saldo por pagar', `<b>${money(due)}</b>`) : ''}
+${row('Fecha', esc(r.when))}${r.place ? row('Lugar', esc(r.place)) : ''}${row('Lugares', String(r.qty))}${row('Pagado', money(r.paid))}${due > 0 ? row('Saldo por pagar', `<b>${money(due)}</b>`) : ''}${due > 0 && r.balanceDue ? row('Liquidar antes del', esc(r.balanceDue)) : ''}
 </table>
-<p style="font-size:14px">Presenta tu folio el día de la experiencia.${due > 0 ? ' El saldo se paga ese día.' : ''}</p>
+<p style="font-size:14px">Presenta tu folio el día de la experiencia.</p>${r.policies?.length ? `
+<ul style="color:#8a6b72;font-size:12px;padding-left:18px">${r.policies.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
 <p style="color:#8a6b72;font-size:13px">Si necesitas algo, responde a este correo.</p></div>`,
   }
 }

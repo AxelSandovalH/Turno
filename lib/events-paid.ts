@@ -10,8 +10,8 @@ import type { createServiceClient } from '@/lib/supabase/service'
  */
 export async function markEventRegistrationPaid(db: ReturnType<typeof createServiceClient>, regId: string, amount: number) {
   const { data: reg } = await db.from('event_registrations').update({ status: 'paid', paid_at: new Date().toISOString(), amount })
-    .eq('id', regId).neq('status', 'paid').select('full_name, email, phone, kind, donation_amount, organization_id, code, quantity, total, events(title, event_date, location, kind)').maybeSingle()
-  const ev = (Array.isArray(reg?.events) ? reg?.events[0] : reg?.events) as { title: string; event_date: string; location: string | null; kind?: string } | undefined
+    .eq('id', regId).neq('status', 'paid').select('full_name, email, phone, kind, donation_amount, organization_id, code, quantity, total, events(title, event_date, location, kind, time_label)').maybeSingle()
+  const ev = (Array.isArray(reg?.events) ? reg?.events[0] : reg?.events) as { title: string; event_date: string; location: string | null; kind?: string; time_label?: string | null } | undefined
   if (reg?.organization_id) {
     const { data: org } = await db.from('organizations').select('whatsapp_number, ultramsg_instance, ultramsg_token').eq('id', reg.organization_id).maybeSingle()
     if (org?.whatsapp_number) {
@@ -31,8 +31,14 @@ export async function markEventRegistrationPaid(db: ReturnType<typeof createServ
     if (isExperience && reg.code) {
       const { data: o } = await db.from('organizations').select('name, venue_settings').eq('id', reg.organization_id).maybeSingle()
       const pub = parseVenueSettings(o?.venue_settings).public
+      // Las experiencias son en Los Cabos (UTC-7): la hora que ve la clienta es la etiqueta del negocio
+      const day = (d: Date) => d.toLocaleDateString('es-MX', { dateStyle: 'full', timeZone: 'America/Mazatlan' })
+      const start = new Date(ev.event_date)
       await sendExperienceEmail({
-        business: o?.name ?? 'Reserva', name: reg.full_name, email: reg.email, title: ev.title, when, place: ev.location,
+        business: o?.name ?? 'Reserva', name: reg.full_name, email: reg.email, title: ev.title, place: ev.location,
+        when: ev.time_label ? `${day(start)} · ${ev.time_label}` : day(start),
+        balanceDue: pub.balance_days_before ? day(new Date(start.getTime() - pub.balance_days_before * 86_400_000)) : undefined,
+        policies: pub.policies,
         code: reg.code, qty: reg.quantity ?? 1, total: Number(reg.total ?? amount), paid: amount,
       }, { from: pub.email_from, replyTo: pub.reply_to }).catch(err => console.error('[experiences] correo de confirmación falló', err))
       return
