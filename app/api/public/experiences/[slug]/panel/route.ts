@@ -1,5 +1,6 @@
 import { createServiceClient } from '@/lib/supabase/service'
 import { experiencePreflight, loadExperienceOrg } from '@/lib/experiences'
+import { getOrgStripe } from '@/lib/org-stripe'
 import { panelUser } from '@/lib/experiences-auth'
 import { json } from '@/lib/venue/cors'
 
@@ -25,7 +26,7 @@ export async function GET(req: Request, ctx: Ctx) {
   if ('error' in g) return g.error
   const { db, org } = g
 
-  const { data: events } = await db.from('events').select('id, slug, title, location, event_date, price, capacity')
+  const { data: events } = await db.from('events').select('id, slug, title, location, event_date, price, capacity, external_seats, is_open')
     .eq('organization_id', org.id).eq('kind', 'experience').order('event_date')
   const ids = (events ?? []).map(e => e.id)
   const { data: regs } = ids.length
@@ -36,9 +37,11 @@ export async function GET(req: Request, ctx: Ctx) {
   const live = (regs ?? []).filter(r => r.status === 'paid' || new Date(r.created_at).getTime() >= hold)
 
   return json(req, {
-    experiences: (events ?? []).map(e => ({
+    // Las ocultas sin reservas no estorban en el panel
+    experiences: (events ?? []).filter(e => e.is_open || live.some(r => r.event_id === e.id)).map(e => ({
       id: e.id, name: e.title, place: e.location ?? '', date: e.event_date.slice(0, 10), price: Number(e.price), capacity: e.capacity ?? 0,
-      booked: live.filter(r => r.event_id === e.id).reduce((n, r) => n + r.quantity, 0),
+      external: e.external_seats,
+      booked: e.external_seats + live.filter(r => r.event_id === e.id).reduce((n, r) => n + r.quantity, 0),
     })),
     bookings: live.map(r => ({
       code: r.code ?? '', expId: r.event_id, name: r.full_name, email: r.email ?? '', phone: r.phone, qty: r.quantity,
@@ -47,7 +50,7 @@ export async function GET(req: Request, ctx: Ctx) {
   }, { origins: org.origins })
 }
 
-/** Acciones del panel: marcar saldo pagado, registrar llegada y publicar experiencias. */
+/** Acciones del panel: marcar saldo pagado, registrar llegada, ajustar lugares y publicar experiencias. */
 export async function POST(req: Request, ctx: Ctx) {
   const g = await guard(req, ctx)
   if ('error' in g) return g.error
@@ -58,11 +61,28 @@ export async function POST(req: Request, ctx: Ctx) {
   if (!b) return fail('Solicitud inválida')
 
   if (b.op === 'checkin' || b.op === 'paid') {
-    const { data: reg } = await db.from('event_registrations').select('id, total, status').eq('organization_id', org.id).eq('code', clean(b.code, 16)).maybeSingle()
+    const { data: reg } = await db.from('event_registrations').select('id, total, status, balance_session_id').eq('organization_id', org.id).eq('code', clean(b.code, 16)).maybeSingle()
     if (!reg || reg.status !== 'paid') return fail('Esa reserva aún no tiene ningún pago', 409)
     const change = b.op === 'checkin' ? { checked_in_at: new Date().toISOString() } : { amount: reg.total }
     const { error } = await db.from('event_registrations').update(change).eq('id', reg.id)
-    return error ? fail('No se pudo guardar', 500) : json(req, { ok: true }, { origins })
+    if (error) return fail('No se pudo guardar', 500)
+    // Si pagó por fuera, se cierra el cobro en línea que hubiera quedado abierto
+    if (b.op === 'paid' && reg.balance_session_id) {
+      const acct = await getOrgStripe(org.id)
+      await acct?.client.checkout.sessions.expire(reg.balance_session_id).catch(() => {})
+    }
+    return json(req, { ok: true }, { origins })
+  }
+
+  // Ajuste manual: cupo total y lugares ya vendidos por otros medios
+  if (b.op === 'seats') {
+    const capacity = Number(b.capacity), external = Number(b.external)
+    if (!Number.isInteger(capacity) || !Number.isInteger(external) || capacity < 1 || capacity > 500 || external < 0 || external > capacity) {
+      return fail('Revisa el cupo y los lugares vendidos por fuera')
+    }
+    const { data, error } = await db.from('events').update({ capacity, external_seats: external })
+      .eq('organization_id', org.id).eq('kind', 'experience').eq('id', clean(b.id, 40)).select('id').maybeSingle()
+    return error || !data ? fail('No se pudo guardar', 500) : json(req, { ok: true }, { origins })
   }
 
   if (b.op === 'create') {
@@ -76,7 +96,7 @@ export async function POST(req: Request, ctx: Ctx) {
     const image = clean(b.img, 300)
     const { error } = await db.from('events').insert({
       organization_id: org.id, kind: 'experience', title, slug: `${slugify(`${org.id.slice(0, 4)}-${title}`)}-${day}`,
-      event_date: when.toISOString(), price, capacity, currency: org.currency,
+      event_date: when.toISOString(), balance_due_date: new Date(when.getTime() - 7 * 86_400_000).toISOString().slice(0, 10), price, capacity, currency: org.currency,
       location: clean(b.place, 200) || null, time_label: clean(b.time, 60) || null, description: clean(b.desc, 500) || null,
       image_url: /^(https:\/\/|assets\/)/.test(image) ? image : null, tag: 'Nueva',
     })

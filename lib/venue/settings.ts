@@ -21,8 +21,6 @@ export interface VenuePublic {
   site_url?: string
   /** Remitente de los correos del negocio, p. ej. "Mi Club <reservas@miclub.com>". Su dominio debe estar verificado en Resend. */
   email_from?: string
-  /** Experiencias: el saldo del apartado vence estos días antes de la fecha */
-  balance_days_before?: number
   /** A dónde llegan las respuestas de las clientas */
   reply_to?: string
 }

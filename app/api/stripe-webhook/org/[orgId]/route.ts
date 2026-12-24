@@ -6,7 +6,7 @@ import { markOrderPaid } from '@/lib/orders'
 import { handleDepositPaid } from '@/lib/deposits'
 import { markPaymentLinkPaid } from '@/lib/payment-links'
 import { handleCoverSession } from '@/lib/venue/cover'
-import { handleExperienceSession } from '@/lib/experiences'
+import { handleBalanceSession, handleExperienceSession } from '@/lib/experiences'
 import { networkFor } from '@/lib/network'
 import { sessionToRow, markPanelLinksPaid } from '@/lib/network-stripe'
 
@@ -48,6 +48,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ orgId: 
       await markPaymentLinkPaid(session.metadata.request_id, orgId, intent)
     } else if (session.metadata?.type === 'experience') {
       await handleExperienceSession(db, session, 'completed', orgId)
+    } else if (session.metadata?.type === 'experience_balance') {
+      await handleBalanceSession(db, session, orgId)
     } else if (session.metadata?.type === 'venue_cover') {
       await handleCoverSession(db, session, 'completed', orgId)
     } else if (session.metadata?.type === 'deposit' && session.metadata.appointment_id) {

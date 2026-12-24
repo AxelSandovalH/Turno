@@ -21,7 +21,7 @@ beforeAll(async () => {
     create table organizations (id uuid primary key default gen_random_uuid(), name text);
     create function public.current_organization_id() returns uuid language sql as $$ select null::uuid $$;
   `)
-  for (const f of ['056_events.sql', '058_events_packages_gallery.sql', '059_events_donations.sql', '071_experiences.sql']) await db.exec(migration(f))
+  for (const f of ['056_events.sql', '058_events_packages_gallery.sql', '059_events_donations.sql', '071_experiences.sql', '074_experience_seats_balance.sql']) await db.exec(migration(f))
   org = (await db.query<{ id: string }>(`insert into organizations (name) values ('Org') returning id`)).rows[0].id
 })
 
@@ -48,5 +48,17 @@ describe('reservar experiencia', () => {
   })
   it('rechaza experiencias cerradas o inexistentes', async () => {
     expect((await reserve(1, 'full', 'otra')).out_status).toBe('closed')
+  })
+  it('descuenta los lugares vendidos por fuera', async () => {
+    await db.exec('update events set external_seats = 3')
+    const r = await reserve(3)
+    expect([r.out_status, r.out_spots]).toEqual(['full', 2])
+    expect((await reserve(2)).out_status).toBe('ok')
+  })
+  it('pasada la fecha límite del saldo cobra completo', async () => {
+    await db.exec('update events set balance_due_date = current_date - 1')
+    expect(Number((await reserve(1, 'deposit')).out_due)).toBe(1690)
+    await db.exec('update events set balance_due_date = current_date + 3')
+    expect(Number((await reserve(1, 'deposit')).out_due)).toBe(845)
   })
 })

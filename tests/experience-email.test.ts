@@ -20,8 +20,10 @@ describe('correo de experiencias', () => {
 
   it('incluye la fecha límite del saldo y las políticas', async () => {
     const { experienceEmail } = await import('../lib/experience-email')
-    const { html } = experienceEmail({ ...receipt, balanceDue: '16 de enero', policies: ['No reembolsable <x>'] })
-    expect(html).toContain('16 de enero')
+    const { html } = experienceEmail({ ...receipt, balanceDue: '17 de enero', payUrl: 'https://club.com/?saldo=GC-ABC123', notes: 'Trae toalla', policies: ['No reembolsable <x>'] })
+    expect(html).toContain('17 de enero')
+    expect(html).toContain('https://club.com/?saldo=GC-ABC123')
+    expect(html).toContain('Trae toalla')
     expect(html).toContain('No reembolsable &lt;x&gt;')
   })
 

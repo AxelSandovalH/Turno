@@ -1,4 +1,3 @@
-import { parseVenueSettings } from '@/lib/venue/settings'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getOrgStripe } from '@/lib/org-stripe'
 import { experiencePreflight, loadExperienceOrg } from '@/lib/experiences'
@@ -45,17 +44,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   if (!acct) return fail('Los pagos en línea aún no están configurados', 503)
   if (acct.livemode && process.env.EXPERIENCES_ALLOW_LIVE !== '1') return fail('Los cobros reales aún no están habilitados', 503)
 
-  // Pasada la fecha límite del saldo ya no se puede apartar: se paga completo
-  let plan = b.plan === 'deposit' ? 'deposit' : 'full'
-  const days = parseVenueSettings((await db.from('organizations').select('venue_settings').eq('id', org.id).maybeSingle()).data?.venue_settings).public.balance_days_before
-  if (plan === 'deposit' && days) {
-    const { data: ev } = await db.from('events').select('event_date').eq('organization_id', org.id).eq('slug', clean(b.experience, 80)).maybeSingle()
-    if (ev && new Date(ev.event_date).getTime() - days * 86_400_000 < Date.now()) plan = 'full'
-  }
-
   const { data, error } = await db.rpc('reserve_experience', {
     p_org: org.id, p_slug: clean(b.experience, 80), p_qty: Math.floor(Number(b.qty) || 0),
-    p_name: name, p_email: email, p_phone: phone, p_plan: plan,
+    p_name: name, p_email: email, p_phone: phone, p_plan: b.plan === 'deposit' ? 'deposit' : 'full',
   })
   const r = Array.isArray(data) ? data[0] : data
   if (error || !r) { console.error('[experiences] no se pudo apartar', error?.message); return fail('No se pudo reservar, intenta de nuevo', 500) }
