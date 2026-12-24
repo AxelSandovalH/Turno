@@ -22,7 +22,7 @@ export async function handleExperienceSession(db: DB, session: Stripe.Checkout.S
   const { data: reg } = await db.from('event_registrations').select('id, status').eq('id', id).eq('organization_id', orgId).maybeSingle()
   if (!reg) return
   if (kind === 'completed' && session.payment_status === 'paid') {
-    await markEventRegistrationPaid(db, reg.id, (session.amount_total ?? 0) / 100)
+    await markEventRegistrationPaid(db, reg.id, (session.amount_total ?? 0) / 100, session.metadata?.lang)
   } else if (kind === 'expired' && reg.status === 'pending') {
     await db.from('event_registrations').update({ status: 'cancelled' }).eq('id', reg.id)
   }
@@ -42,7 +42,7 @@ export async function handleBalanceSession(db: DB, session: Stripe.Checkout.Sess
     await sendMessage(`${org.whatsapp_number}@c.us`, `💰 *Saldo liquidado*\n👤 ${done.full_name}\n🎟️ ${done.code}`,
       { instance: org.ultramsg_instance, token: org.ultramsg_token }).catch(err => console.error('[experiences] aviso de saldo falló', err))
   }
-  await sendExperienceReceipt(db, reg.id, Number(reg.total))
+  await sendExperienceReceipt(db, reg.id, Number(reg.total), session.metadata?.lang)
 }
 
 /** Preflight CORS: necesita los orígenes del negocio; sin ellos el navegador bloquea login, panel y reservas. */

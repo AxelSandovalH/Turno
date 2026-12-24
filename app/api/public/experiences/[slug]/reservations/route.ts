@@ -34,6 +34,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   if (!b) return fail('Solicitud inválida', 400)
   const name = clean(b.name, 120)
   const email = clean(b.email, 160).toLowerCase()
+  const lang = b.lang === 'en' ? 'en' : 'es'
   const phone = clean(b.phone, 30).replace(/[^\d+]/g, '')
   if (name.length < 3) return fail('Escribe tu nombre completo', 400)
   if (!/^\S+@\S+\.\S+$/.test(email)) return fail('Escribe un correo válido', 400)
@@ -58,14 +59,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       mode: 'payment',
       payment_method_types: ['card'],
       customer_email: email,
+      locale: lang,
       line_items: [{ quantity: 1, price_data: {
         currency: org.currency, unit_amount: Math.round(Number(r.out_due) * 100),
-        product_data: { name: `${Number(r.out_due) < Number(r.out_total) ? 'Apartado' : 'Reserva'} · ${org.name}`, description: `Folio ${r.out_code}` },
+        product_data: { name: `${Number(r.out_due) < Number(r.out_total) ? (lang === 'en' ? 'Deposit' : 'Apartado') : (lang === 'en' ? 'Booking' : 'Reserva')} · ${org.name}`, description: `${lang === 'en' ? 'Booking code' : 'Folio'} ${r.out_code}` },
       } }],
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       success_url: `${origin}/?reserva=ok&folio=${r.out_code}`,
       cancel_url: `${origin}/?reserva=cancelada`,
-      metadata: { type: 'experience', registration_id: r.out_id, organization_id: org.id },
+      metadata: { type: 'experience', registration_id: r.out_id, organization_id: org.id, lang },
     })
     await db.from('event_registrations').update({ stripe_session_id: session.id }).eq('id', r.out_id)
     return json(req, { ok: true, code: r.out_code, checkout_url: session.url }, { status: 201, origins })

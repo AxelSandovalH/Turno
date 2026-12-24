@@ -15,6 +15,8 @@ export interface VenuePublic {
   dress_code_en?: string
   policies?: string[]
   policies_en?: string[]
+  /** Traducción al inglés de títulos e indicaciones de experiencias: { 'texto en español': 'English text' } */
+  text_en?: Record<string, string>
   latitude?: number
   longitude?: number
   /** Sitio propio del negocio (https://dominio, sin / final): ahí vive su página de reservas */

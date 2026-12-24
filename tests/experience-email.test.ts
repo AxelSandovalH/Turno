@@ -49,4 +49,12 @@ describe('correo de experiencias', () => {
     expect(send.mock.calls[0][0].from).toBe('QuickTurno <equipo@quickturno.app>')
     expect(send.mock.calls[0][0].replyTo).toBeUndefined()
   })
+
+  it('sale en inglés cuando la reserva se hizo en inglés', async () => {
+    const { experienceEmail } = await import('../lib/experience-email')
+    const { subject, html } = experienceEmail({ ...receipt, lang: 'en' })
+    expect(subject).toBe('Booking confirmed · Sunrise')
+    expect(html).toContain('Balance due')
+    expect(html).not.toContain('Saldo por pagar')
+  })
 })

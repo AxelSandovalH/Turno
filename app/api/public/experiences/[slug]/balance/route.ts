@@ -30,6 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const b = await req.json().catch(() => null)
   const code = String(b?.code ?? '').trim().toUpperCase().slice(0, 16)
   const email = String(b?.email ?? '').trim().toLowerCase().slice(0, 160)
+  const lang = b?.lang === 'en' ? 'en' : 'es'
   if (!code || !email) return fail('Escribe tu folio y tu correo', 400)
 
   const { data: reg } = await db.from('event_registrations').select('id, email, total, amount, status, code, balance_session_id')
@@ -54,14 +55,15 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       mode: 'payment',
       payment_method_types: ['card'],
       customer_email: email,
+      locale: lang,
       line_items: [{ quantity: 1, price_data: {
         currency: org.currency, unit_amount: Math.round(due * 100),
-        product_data: { name: `Saldo · ${org.name}`, description: `Folio ${reg.code}` },
+        product_data: { name: `${lang === 'en' ? 'Balance' : 'Saldo'} · ${org.name}`, description: `${lang === 'en' ? 'Booking code' : 'Folio'} ${reg.code}` },
       } }],
       expires_at: Math.floor(Date.now() / 1000) + 30 * 60,
       success_url: `${origin}/?saldo=ok&folio=${reg.code}`,
       cancel_url: `${origin}/?saldo=cancelado`,
-      metadata: { type: 'experience_balance', registration_id: reg.id, organization_id: org.id },
+      metadata: { type: 'experience_balance', registration_id: reg.id, organization_id: org.id, lang },
     })
     await db.from('event_registrations').update({ balance_session_id: session.id }).eq('id', reg.id)
     return json(req, { ok: true, checkout_url: session.url }, { status: 201, origins })
