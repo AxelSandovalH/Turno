@@ -1,5 +1,3 @@
-import { TRIAL_DAYS, TRIAL_MESSAGES } from '@/lib/plans'
-
 // Datos del sitio en un solo lugar: marca, contacto y WhatsApp de ventas. Lo que aún no está definido queda como null
 // (TODO) y la interfaz lo oculta en lugar de mostrar un dato falso.
 
@@ -8,14 +6,14 @@ export const SITE = {
   url: 'https://www.quickturno.app',
   /** Responsable del tratamiento de datos (persona física que opera el servicio). */
   legalName: 'Axel Leonardo Sandoval Heredia',
+  /** Empresa que presta el servicio, con su sitio (términos). */
+  providerName: 'Pacífico Software Consultancy',
+  providerUrl: 'https://somospacifico.tech',
   /** WhatsApp de ventas, con lada de país y sin signos: 52 + 10 dígitos. */
   whatsappNumber: '526242370966',
   whatsappDisplay: '+52 624 237 0966',
   /** TODO: correo de contacto (aviso de privacidad, términos y footer). Define NEXT_PUBLIC_CONTACT_EMAIL en Vercel. */
   contactEmail: process.env.NEXT_PUBLIC_CONTACT_EMAIL || null,
-  /** Mensajes de la prueba gratis incluidos con el Asistente de WhatsApp. */
-  trialMessages: TRIAL_MESSAGES,
-  trialDays: TRIAL_DAYS,
 } as const
 
 /** Link wa.me con mensaje prellenado. */

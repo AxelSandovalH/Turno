@@ -3,7 +3,7 @@ import type { MessageParam, Tool } from '@anthropic-ai/sdk/resources/messages'
 import { createServiceClient } from '@/lib/supabase/service'
 import { sendMessage } from '@/lib/ultramsg'
 import { createOfferToken } from '@/lib/offer'
-import { PLANS, ASSISTANT, PREPAID_MONTHS, TRIAL_DAYS, money, planKeyFor, segmentForType } from '@/lib/plans'
+import { PLANS, ASSISTANT, PREPAID_MONTHS, money, planKeyFor, segmentForType } from '@/lib/plans'
 import { buildSalesPrompt, buildOpeningPrompt, type ProspectCtx } from '@/lib/sales/prompt'
 import { salesCreds, type SalesConfig } from '@/lib/sales/config'
 
@@ -28,7 +28,7 @@ export const salesTools: Tool[] = [
     description: 'Devuelve el enlace de registro de QuickTurno para este negocio. Úsalo cuando quiera probar o contratar.',
     input_schema: {
       type: 'object' as const,
-      properties: { with_assistant: { type: 'boolean', description: 'true si quiere el plan con Asistente de WhatsApp; false para el básico. Ambos tienen 7 días de prueba gratis.' } },
+      properties: { with_assistant: { type: 'boolean', description: 'true si quiere el plan con Asistente de WhatsApp; false para el básico.' } },
       required: [],
     },
   },
@@ -81,8 +81,8 @@ export async function handleSalesTool(name: string, input: Record<string, unknow
       const basic = PLANS[planKeyFor(segment, false)]
       const withBot = PLANS[planKeyFor(segment, true)]
       return JSON.stringify({
-        plan_basico: { nombre: basic.name.replace('QuickTurno — ', ''), precio_mensual: basic.priceLabel + ' MXN', incluye: basic.features, prueba_gratis: `${TRIAL_DAYS} días (se registra tarjeta, hoy no se cobra y se puede cancelar antes sin pagar)` },
-        plan_con_asistente: { nombre: withBot.name.replace('QuickTurno — ', ''), precio_mensual: withBot.priceLabel + ' MXN', el_asistente_suma: money(ASSISTANT.amountBySegment[segment]) + ' al mes', prueba_gratis: '7 días gratis; el asistente contesta hasta 50 mensajes durante la prueba' },
+        plan_basico: { nombre: basic.name.replace('QuickTurno — ', ''), precio_mensual: basic.priceLabel + ' MXN', incluye: basic.features },
+        plan_con_asistente: { nombre: withBot.name.replace('QuickTurno — ', ''), precio_mensual: withBot.priceLabel + ' MXN', el_asistente_suma: money(ASSISTANT.amountBySegment[segment]) + ' al mes', cobro: 'El primer mes se cobra al contratar. No hay prueba gratis.' },
         prepago: `Se puede pagar por adelantado ${PREPAID_MONTHS.join(' o ')} meses con OXXO o transferencia SPEI, sin renovación automática.`,
         cancelacion: 'Sin contratos ni permanencia; se cancela desde Configuración.',
       })

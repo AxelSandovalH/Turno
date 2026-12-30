@@ -10,7 +10,7 @@ import { createClient } from '@/lib/supabase/client'
 import { toast } from 'sonner'
 import { Spinner } from '@/components/ui/spinner'
 import { ALL_PROFILES } from '@/lib/profiles/registry'
-import { isPlanKey, PLANS, DEFAULT_PLAN, planKeyFor, segmentForType, trialEligible, TRIAL_MESSAGES, type PlanKey } from '@/lib/plans'
+import { isPlanKey, PLANS, DEFAULT_PLAN, planKeyFor, segmentForType, type PlanKey } from '@/lib/plans'
 import { PlanComposer } from '@/components/pricing/plan-composer'
 import { buildPhone } from '@/lib/booking-format'
 import { GoogleButton } from '@/components/auth/google-button'
@@ -282,7 +282,7 @@ export default function RegisterPage() {
     : paidSessionId ? 'Activa tu negocio'
     : googleUser ? `Casi listo${googleUser.firstName ? `, ${googleUser.firstName}` : ''}` : 'Cuéntanos de tu negocio'
   const subheading = step === 1
-    ? (paidSessionId ? 'Tu suscripción ya está pagada. Crea tu cuenta para activarla.' : 'Empieza con 7 días gratis en el plan básico.')
+    ? (paidSessionId ? 'Tu suscripción ya está pagada. Crea tu cuenta para activarla.' : 'Desde $700 MXN al mes. Cancela cuando quieras.')
     : googleUser ? `Entraste con ${googleUser.email}. Solo falta lo de tu negocio.` : 'Elige tu plan y llena tres datos.'
 
   async function useAnotherAccount() {
@@ -427,13 +427,11 @@ export default function RegisterPage() {
           <Field label="WhatsApp del negocio" icon={<IconPhone />} type="tel" inputMode="tel" prefix="+52" placeholder="624 123 4567" name="whatsappNumber" value={form.whatsappNumber} onChange={set('whatsappNumber')} hint="Tus 10 dígitos. Es el número donde recibirás los avisos." required autoComplete="tel-national" />
 
           <button type="submit" disabled={loading} style={submitStyle}>
-            {loading ? <Spinner size={20} color="#fff" /> : paidSessionId ? 'Activar mi negocio →' : trialEligible(plan) ? 'Empezar 7 días gratis →' : `Continuar al pago · ${plan.priceLabel} MXN/mes →`}
+            {loading ? <Spinner size={20} color="#fff" /> : paidSessionId ? 'Activar mi negocio →' : `Continuar al pago · ${plan.priceLabel} MXN/mes →`}
           </button>
           {!paidSessionId && (
             <p style={{ textAlign: 'center', fontSize: 11.5, color: '#6b6b6b', marginTop: -4 }}>
-              {trialEligible(plan)
-                ? `Hoy no se te cobra nada. Después de 7 días: ${plan.priceLabel} MXN al mes. Cancela antes y no pagas.${plan.bot ? ` La prueba incluye hasta ${TRIAL_MESSAGES} mensajes del Asistente.` : ''}`
-                : `Se cobra hoy el primer mes (${plan.priceLabel} MXN) y después cada mes. Cancela cuando quieras.`}
+              {`Se cobra hoy el primer mes (${plan.priceLabel} MXN) y después cada mes. Cancela cuando quieras.`}
             </p>
           )}
           {!googleUser && (

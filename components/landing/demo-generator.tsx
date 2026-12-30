@@ -216,7 +216,7 @@ export function DemoGenerator({ t, isDay }: Props) {
               <button type="button" onClick={reset} className="inline-flex items-center gap-2 rounded-xl border px-5 py-3.5 text-sm font-medium" style={{ borderColor: t.border, color: t.muted }}>
                 <RotateCcw size={14} /> Probar con otro negocio
               </button>
-              <p className="basis-full text-center text-xs" style={{ color: t.muted }}>Creas tu cuenta con tu correo, empiezas 7 días gratis y la IA sigue armando tu sitio contigo.</p>
+              <p className="basis-full text-center text-xs" style={{ color: t.muted }}>Creas tu cuenta con tu correo, eliges tu plan y la IA sigue armando tu sitio contigo.</p>
             </div>
           </div>
         )}

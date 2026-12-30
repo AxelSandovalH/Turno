@@ -18,7 +18,7 @@ function localDayStart(now: Date, tz: string): Date {
 
 function followupText(name: string | null, bizName: string, n: number): string {
   const hi = `Hola${name ? ` ${name}` : ''}`
-  if (n === 0) return `${hi}, retomo mi mensaje de hace unos días. ¿Te gustaría ver cómo funcionaría QuickTurno en ${bizName}? Son 7 días gratis y hoy no se cobra nada. ${OPT_OUT_LINE}`
+  if (n === 0) return `${hi}, retomo mi mensaje de hace unos días. ¿Te gustaría ver cómo funcionaría QuickTurno en ${bizName}? No hay contrato y puedes cancelar cuando quieras. ${OPT_OUT_LINE}`
   return `${hi}, es mi último mensaje: si en algún momento quieres que WhatsApp conteste y agende solo en ${bizName}, aquí sigo. Más información en quickturno.app. Gracias por tu tiempo.`
 }
 

@@ -21,7 +21,7 @@ import { BotVideo } from '@/components/landing/bot-video'
 import type { LandingVariant } from '@/lib/landing-variants'
 import { WhatsAppFloat } from '@/components/landing/whatsapp-float'
 import { SEGMENTS } from '@/components/landing/segments-data'
-import { BASES, ASSISTANT, PLANS, PRICE_RANGE, TRIAL_MESSAGES, planKeyFor, totalFor, money } from '@/lib/plans'
+import { BASES, ASSISTANT, PLANS, PRICE_RANGE, planKeyFor, totalFor, money } from '@/lib/plans'
 import gsap from 'gsap'
 import { track } from '@/lib/funnel/client'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -78,7 +78,6 @@ const FAQ = [
   { q: '¿Mis clientes o pacientes tienen que instalar algo?', a: 'Nada. Usan el WhatsApp que ya tienen en su teléfono. Escriben como siempre y QuickTurno les contesta.' },
   { q: '¿Puedo pedir anticipo para apartar la cita?', a: 'Sí. Lo activas desde Configuración y defines el monto. QuickTurno manda el link de pago de Stripe en la misma conversación y aparta el horario 20 minutos: si el cliente no paga en ese rato, el espacio se libera automáticamente para alguien más. El dinero llega directo a tu cuenta de Stripe.' },
   { q: '¿Cuánto cuesta?', a: `Hay dos planes por tipo de negocio, sin contratos ni permanencia. Citas y reservas: Agenda ${money(totalFor('citas', false))} MXN al mes, o Agenda + Asistente de WhatsApp ${money(totalFor('citas', true))} MXN al mes. Restaurantes y pedidos: Menú y pedidos ${money(totalFor('pedidos', false))} MXN al mes, o ${money(totalFor('pedidos', true))} MXN al mes con el Asistente. Tours: ${money(totalFor('tours', false))} MXN al mes, o ${money(totalFor('tours', true))} MXN al mes con el Asistente. El Asistente es el que contesta y atiende tu WhatsApp solo, 24/7.` },
-  { q: '¿Cómo funciona la prueba gratis?', a: `Todos los planes incluyen 7 días de prueba gratis, también el que trae el Asistente de WhatsApp: durante la prueba el Asistente contesta hasta ${TRIAL_MESSAGES} mensajes. Eliges tu plan, registras tu tarjeta y lo usas completo sin pagar nada: hoy no se te cobra. Si cancelas antes de que termine la prueba, no pagas; si no, al día 8 se cobra el primer mes. Cancelas tú mismo desde Configuración, en menos de un minuto.` },
   { q: '¿Puedo cancelar cuando quiera?', a: 'Sí. Sin penalizaciones ni letras chicas. Cancelas desde tu cuenta en menos de un minuto.' },
 ]
 
@@ -316,7 +315,7 @@ export function LandingPage({ variant }: { variant?: LandingVariant }) {
               {variant?.subtitle ?? 'Mientras tú atiendes, QuickTurno responde los mensajes, agenda las citas, toma pedidos y les recuerda a tus clientes que vayan. Para barberías, consultorios, restaurantes y más.'}
             </p>
             <div data-hero-cta className="flex flex-col sm:flex-row items-start sm:items-center gap-3" style={{ opacity: 0 }}>
-              {/* CTA principal: WhatsApp. Secundario: prueba gratis (si eligió restaurantes o tours en el selector, el registro ya arranca con su tipo de negocio) */}
+              {/* CTA principal: WhatsApp. Secundario: registro (si eligió restaurantes o tours en el selector, el registro ya arranca con su tipo de negocio) */}
               <WhatsAppLink section="hero" giro={variant?.giro ?? SEGMENTS[activeSegment]?.giro}
                 className="text-[14px] font-semibold px-6 py-3 rounded-md w-full sm:w-auto text-center text-white transition-opacity hover:opacity-90"
                 style={{ background: '#25d366' }}>
@@ -330,7 +329,7 @@ export function LandingPage({ variant }: { variant?: LandingVariant }) {
                   style={{ border: `1px solid ${t.border}` }}
                 >
                   <span className="relative z-10 transition-colors duration-300" style={{ color: loginHover ? t.accent : t.text }}>
-                    Empezar 7 días gratis
+                    Crear mi cuenta
                   </span>
                   <span
                     className="absolute left-0 right-0 bottom-0 h-[2px]"
@@ -340,7 +339,7 @@ export function LandingPage({ variant }: { variant?: LandingVariant }) {
               </Link>
             </div>
             <p data-hero-note className="text-[12px] mt-5" style={{ color: t.subtle, opacity: 0 }}>
-              7 días gratis con Asistente incluido · Desde {money(PRICE_RANGE.low)} MXN/mes · Cancela cuando quieras
+              Sin contrato · Desde {money(PRICE_RANGE.low)} MXN/mes · Cancela cuando quieras
             </p>
           </div>
 
@@ -442,21 +441,18 @@ export function LandingPage({ variant }: { variant?: LandingVariant }) {
                     <Link href={`/register?plan=${planKey}`} className="block">
                       <button className="w-full py-3 rounded-md text-[14px] font-medium transition-colors"
                         style={withAssistant ? { background: t.accent, color: '#fff' } : { border: `1px solid ${t.border}`, color: t.text }}>
-                        Probar 7 días gratis
+                        Contratar este plan
                       </button>
                     </Link>
                     <WhatsAppLink section="pricing" giro={variant?.giro} className="block text-center text-[13px] mt-3 underline underline-offset-4" style={{ color: t.muted }}>
                       ¿Dudas? Escríbenos por WhatsApp
                     </WhatsAppLink>
-                    <p className="text-[12px] mt-3 text-center" style={{ color: t.subtle }}>
-                      {withAssistant ? `Sin cobro hoy. La prueba incluye hasta ${TRIAL_MESSAGES} mensajes del Asistente.` : 'Sin cobro hoy.'}
-                    </p>
                   </div>
                 )
               })}
             </div>
             <p className="text-[12px] mt-6 text-center" style={{ color: t.subtle }}>
-              7 días gratis en cualquier plan · Sin contrato · Cancela cuando quieras
+              Sin contrato · Cancela cuando quieras
             </p>
           </div>
         </div>
@@ -522,14 +518,14 @@ export function LandingPage({ variant }: { variant?: LandingVariant }) {
       <section style={{ borderTop: `1px solid ${t.border}` }}>
         <div data-cta className="max-w-5xl mx-auto px-5 py-20 sm:py-28" style={{ opacity: 0 }}>
           <h2 className="text-[38px] sm:text-[56px] font-bold tracking-[-0.03em] mb-4" style={{ color: t.text }}>Empieza hoy.</h2>
-          <p className="text-[16px] mb-3" style={{ color: t.muted }}>7 días gratis. Desde {money(PRICE_RANGE.low)} MXN/mes. Cancela cuando quieras.</p>
+          <p className="text-[16px] mb-3" style={{ color: t.muted }}>Sin contrato. Desde {money(PRICE_RANGE.low)} MXN/mes. Cancela cuando quieras.</p>
           <p className="text-[13px] mb-10" style={{ color: t.subtle }}>Barberías · Spas · Psicología · Odontología · Fisioterapia · Laboratorios · Tatuajes · Charters · Restaurantes · y más</p>
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
             <WhatsAppLink section="cierre" giro={variant?.giro} className="text-[14px] font-semibold px-6 py-3 rounded-md w-full sm:w-auto text-center text-white transition-opacity hover:opacity-90" style={{ background: '#25d366' }}>
               Escríbenos por WhatsApp
             </WhatsAppLink>
             <Link href="/register" className="w-full sm:w-auto">
-              <button className="text-[14px] font-medium px-5 py-3 rounded-md w-full sm:w-auto" style={{ border: `1px solid ${t.border}`, color: t.text }}>Empezar 7 días gratis</button>
+              <button className="text-[14px] font-medium px-5 py-3 rounded-md w-full sm:w-auto" style={{ border: `1px solid ${t.border}`, color: t.text }}>Crear mi cuenta</button>
             </Link>
           </div>
         </div>

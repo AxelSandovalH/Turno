@@ -26,7 +26,7 @@ export const LANDING_VARIANTS: Record<string, LandingVariant> = {
     headline: ['Tu barbería agenda', 'sola por WhatsApp.'],
     subtitle: 'Se acabaron los no-shows y los mensajes sin contestar con las tijeras en la mano. QuickTurno agenda, confirma y recuerda cada cita, incluso a las 11 de la noche.',
     title: 'Tu barbería agenda sola por WhatsApp — QuickTurno',
-    description: 'Software para barberías: un asistente en WhatsApp agenda citas 24/7, manda recordatorios para reducir no-shows y cobra anticipos. 7 días gratis.',
+    description: 'Software para barberías: un asistente en WhatsApp agenda citas 24/7, manda recordatorios para reducir no-shows y cobra anticipos. Sin contrato.',
   },
   salones: {
     slug: 'salones',
@@ -37,7 +37,7 @@ export const LANDING_VARIANTS: Record<string, LandingVariant> = {
     headline: ['Tu salón se llena', 'solo por WhatsApp.'],
     subtitle: 'Las clientas escriben de noche y se van con quien contesta primero. QuickTurno responde al instante, aparta el horario con anticipo y recuerda cada cita para que no se cancele a última hora.',
     title: 'Tu salón se llena solo por WhatsApp — QuickTurno',
-    description: 'Software para salones y spas: agenda citas por WhatsApp a cualquier hora, cobra anticipos con tarjeta y manda recordatorios automáticos. 7 días gratis.',
+    description: 'Software para salones y spas: agenda citas por WhatsApp a cualquier hora, cobra anticipos con tarjeta y manda recordatorios automáticos. Sin contrato.',
   },
   restaurantes: {
     slug: 'restaurantes',
@@ -48,7 +48,7 @@ export const LANDING_VARIANTS: Record<string, LandingVariant> = {
     headline: ['Tu restaurante recibe', 'pedidos solo por WhatsApp.'],
     subtitle: 'Deja de copiar pedidos a mano. QuickTurno toma el pedido por chat con extras y notas, manda las fotos de tus platillos y cobra con tarjeta, sin comisión por pedido.',
     title: 'Pedidos por WhatsApp para tu restaurante — QuickTurno',
-    description: 'Software para restaurantes y taquerías: un asistente toma pedidos por WhatsApp, manda tu menú con fotos y cobra con tarjeta. Sin comisión por pedido. 7 días gratis.',
+    description: 'Software para restaurantes y taquerías: un asistente toma pedidos por WhatsApp, manda tu menú con fotos y cobra con tarjeta. Sin comisión por pedido. Sin contrato.',
   },
 }
 

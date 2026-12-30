@@ -26,7 +26,7 @@ const jsonLd = {
     highPrice: PRICE_RANGE.high / 100,
     offerCount: 4,
     url: 'https://www.quickturno.app/#pricing',
-    description: '7 días gratis en el plan básico. Cancela cuando quieras.',
+    description: 'Sin contrato. Cancela cuando quieras.',
   },
 }
 

@@ -1,31 +1,30 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { SITE } from '@/lib/site'
-import { PLANS, TRIAL_DAYS, TRIAL_MESSAGES, money } from '@/lib/plans'
+import { PLANS, money } from '@/lib/plans'
 import { LegalPage, H2, P, UL, contactText } from '@/components/legal-page'
 
 export const metadata: Metadata = {
   title: 'Términos y condiciones — QuickTurno',
-  description: 'Condiciones de uso del servicio QuickTurno: planes, prueba gratis, pagos, cancelación y responsabilidades.',
+  description: 'Condiciones de uso del servicio QuickTurno: planes, pagos, cancelación y responsabilidades.',
   alternates: { canonical: '/terminos' },
 }
 
 export default function Terminos() {
   return (
-    <LegalPage title="Términos y condiciones" updated="30 de octubre de 2026">
+    <LegalPage title="Términos y condiciones" updated="30 de diciembre de 2026">
       <P>Al crear una cuenta o usar {SITE.brand} aceptas estos términos. Si no estás de acuerdo, no uses el servicio.</P>
 
       <H2>1. El servicio</H2>
-      <P>{SITE.brand} es una plataforma para negocios que incluye agenda de citas, página de reservas, pedidos, recordatorios y, opcionalmente, un Asistente de WhatsApp que responde a tus clientes con inteligencia artificial. El servicio lo presta {SITE.legalName}.</P>
+      <P>{SITE.brand} es una plataforma para negocios que incluye agenda de citas, página de reservas, pedidos, recordatorios y, opcionalmente, un Asistente de WhatsApp que responde a tus clientes con inteligencia artificial. El servicio lo presta <a href={SITE.providerUrl} target="_blank" rel="noopener noreferrer" style={{ color: '#6d28d9', textDecoration: 'underline' }}>{SITE.providerName}</a>.</P>
 
       <H2>2. Cuenta</H2>
       <P>Eres responsable de la información que registras, de mantener segura tu contraseña y de la actividad de tu cuenta. Debes ser mayor de edad y tener facultades para contratar a nombre de tu negocio.</P>
 
-      <H2>3. Planes, precios y prueba gratis</H2>
+      <H2>3. Planes y precios</H2>
       <UL>
         <li>Los precios vigentes están en quickturno.app, en pesos mexicanos al mes. Hoy van desde {money(PLANS.agenda.amount)} (Agenda) hasta {money(PLANS.tours.amount)} (Tours con Asistente).</li>
-        <li>Todos los planes incluyen {TRIAL_DAYS} días de prueba gratis. En la prueba, el Asistente de WhatsApp contesta hasta {TRIAL_MESSAGES} mensajes; al llegar al tope deja de responder hasta que actives tu plan.</li>
-        <li>Para la prueba se registra una tarjeta. Si no cancelas antes de que termine, se cobra el primer mes y después cada mes.</li>
+        <li>El primer mes se cobra al contratar y después cada mes.</li>
         <li>Puedes cancelar cuando quieras desde Configuración; la cancelación aplica al siguiente periodo y no genera penalizaciones. Los pagos ya realizados no son reembolsables salvo que la ley indique lo contrario.</li>
         <li>Podemos modificar los precios avisándote con anticipación razonable.</li>
       </UL>

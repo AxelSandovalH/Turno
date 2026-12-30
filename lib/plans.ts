@@ -127,7 +127,7 @@ export const PLANS: Record<PlanKey, Plan> = {
   pedidos: buildPlan('pedidos'),
 }
 
-/** Días de prueba gratis en toda suscripción nueva. Stripe cobra el primer mes al terminar. */
+/** Duración de las pruebas gratis que se dieron antes de retirarlas. Se conserva para las que sigan activas (lib/trial.ts). */
 export const TRIAL_DAYS = 7
 
 /** Mensajes que el Asistente de WhatsApp contesta durante la prueba gratis. */
@@ -168,9 +168,9 @@ export function planKeyForOrg(businessType: string | null | undefined, botEnable
   return planKeyFor(segmentForType(businessType), botEnabled)
 }
 
-/** La prueba gratis aplica a todos los planes; con el asistente incluye hasta TRIAL_MESSAGES mensajes (ver lib/trial.ts). */
+/** Ya no se ofrece prueba gratis: toda suscripción nueva cobra el primer mes al contratar. */
 export function trialEligible(_plan: Plan): boolean { // eslint-disable-line @typescript-eslint/no-unused-vars
-  return true
+  return false
 }
 
 /** Solo 'agenda' y 'menu' no incluyen el bot — las suscripciones viejas ('turno-ai') lo conservan. */
