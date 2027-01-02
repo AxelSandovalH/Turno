@@ -6,7 +6,7 @@ import { getOrgStripe } from '@/lib/org-stripe'
 import { fmtMoney, normCurrency } from '@/lib/currency'
 import { phoneKey } from '@/lib/sales/phone'
 import { contractAfterDeposit } from '@/lib/rancho-contract-flow'
-import { getOpenConsultByCode } from '@/lib/owner-consults'
+import { getOpenConsultByCode, hasRecentOnDemandConsult, onDemandNumber, type ConsultLine } from '@/lib/owner-consults'
 
 const MAX_AMOUNT = 5000          // tope por link (en la moneda del negocio)
 const MAX_AMOUNT_EVENT = 150000  // tope de un anticipo de evento (Rancho McCoy)
@@ -188,7 +188,13 @@ export async function markPaymentLinkPaid(requestId: string, orgId: string, paym
     await contractAfterDeposit({ id: orgId, name: org.name, whatsapp_number: org.whatsapp_number, creds }, req).catch(err => console.error('[contrato] no se pudo generar', err))
   }
   if (req.customer_phone !== 'manual') await sendMessage(req.customer_phone, `✅ Recibimos tu pago de ${reqMoney(org, req, Number(req.amount))} por *${req.description}*. ¡Gracias!`, creds).catch(() => {})
-  if (org.whatsapp_number) await sendMessage(`${waId(org.whatsapp_number)}@c.us`, `💰 *Pago recibido*\n${req.customer_name || req.customer_phone}: ${req.description} — ${reqMoney(org, req, Number(req.amount))}`, creds).catch(() => {})
+  const paid = `💰 *Pago recibido*\n${req.customer_name || req.customer_phone}: ${req.description} — ${reqMoney(org, req, Number(req.amount))}`
+  if (org.whatsapp_number) await sendMessage(`${waId(org.whatsapp_number)}@c.us`, paid, creds).catch(() => {})
+  // Pedido de Cabo On Demand: también se le avisa a su responsable, que es quien lo surte
+  const lineNumber = onDemandNumber()
+  if (lineNumber && req.customer_phone !== 'manual' && !isOwnerPhone(org.whatsapp_number, lineNumber) && await hasRecentOnDemandConsult(orgId, String(req.customer_phone).replace(/\D/g, '')).catch(() => false)) {
+    await sendMessage(`${waId(lineNumber)}@c.us`, paid, creds).catch(() => {})
+  }
 }
 
 
@@ -234,8 +240,11 @@ export async function createManualPaymentLink(org: OrgCtx, input: { amount: numb
   }
 }
 
-/** Mensaje del responsable pidiendo un link ("link 120 usd concepto"). Devuelve true si lo atendió. */
-export async function handleOwnerLinkCommand(org: OrgCtx, text: string): Promise<boolean> {
+/**
+ * Mensaje del responsable pidiendo un link ("link 120 usd concepto"). Devuelve true si lo atendió. `org.whatsapp_number` es el
+ * número de quien escribe. El responsable de Cabo On Demand (line "ondemand") solo puede cobrar pedidos suyos, con su código.
+ */
+export async function handleOwnerLinkCommand(org: OrgCtx, text: string, line: ConsultLine = 'owner'): Promise<boolean> {
   const m = text.trim().match(/^(?:link|enlace|cobro|cobrar)\s+(?:(\d{4})\s+(?=\$?\s*\d))?\$?\s*([\d][\d,]*(?:\.\d+)?)\s*(usd|us|dolares|dólares|dls|mxn|pesos|mx)?\b\s*([\s\S]*)$/i)
   if (!m) return false
   const to = `${waId(org.whatsapp_number ?? '')}@c.us`
@@ -245,10 +254,11 @@ export async function handleOwnerLinkCommand(org: OrgCtx, text: string): Promise
   const cu = (m[3] ?? '').toLowerCase()
   const currency: 'mxn' | 'usd' | undefined = ['usd', 'us', 'dolares', 'dólares', 'dls'].includes(cu) ? 'usd' : ['mxn', 'pesos', 'mx'].includes(cu) ? 'mxn' : undefined
   const description = m[4].trim()
+  if (line === 'ondemand' && !consultCode) { await say('Falta el código del pedido. Escríbelo así: "link 1234 160 usd Pedido Cabo On Demand" (el código viene en el aviso del pedido).'); return true }
   if (description.length < 3) { await say('Falta el concepto. Escríbelo así: "link 120 usd IV Recovery Juan Pérez".'); return true }
   // "link 4821 120 usd concepto": el link se le manda directo al cliente de esa conversación abierta (modo concierge)
-  const target = consultCode ? await getOpenConsultByCode(org.id, consultCode) : null
-  if (consultCode && !target) { await say(`No encontré una conversación abierta con el código ${consultCode}.`); return true }
+  const target = consultCode ? await getOpenConsultByCode(org.id, consultCode, line) : null
+  if (consultCode && !target) { await say(line === 'ondemand' ? `No encontré un pedido de Cabo On Demand de las últimas 24 horas con el código ${consultCode}.` : `No encontré una conversación abierta con el código ${consultCode}.`); return true }
   const r = await createManualPaymentLink(org, { amount, description, currency, customerPhone: target?.customer_phone, customerName: target?.customer_name })
   if (!r.ok) { await say(`⚠️ ${r.error}`); return true }
   if (target) {

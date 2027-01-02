@@ -158,7 +158,7 @@ export async function handleTool(toolName: string, input: Record<string, string>
       const found = await searchOnDemand(String(input.query ?? ''))
       if (!found) return JSON.stringify({ error: 'catalogo_no_disponible', note: 'La tienda no respondió. No inventes productos ni precios: ofrece consultarlo con el equipo (handoff_to_owner reason "cabo_on_demand").' })
       if (!found.length) return JSON.stringify({ results: [], note: 'No apareció nada. Los nombres están en inglés: intenta una vez más con el nombre en inglés, la marca o una palabra más simple. Si sigue sin aparecer NO digas que no se vende: ofrece consultarlo con el equipo (handoff_to_owner reason "cabo_on_demand").' })
-      return JSON.stringify({ results: found, minimum_usd: ON_DEMAND.minimumUsd, delivery_usd: ON_DEMAND.deliveryFeeUsd, note: `Ofrece como máximo tres opciones con su precio en dólares, en líneas cortas. Pedido mínimo $${ON_DEMAND.minimumUsd} USD en productos; entrega $${ON_DEMAND.deliveryFeeUsd} USD por pedido. Guarda el id de lo que elija para cabo_on_demand_order.` })
+      return JSON.stringify({ results: found, minimum_usd: ON_DEMAND.minimumUsd, delivery_usd: ON_DEMAND.deliveryFeeUsd, note: `Ofrece como máximo tres opciones con su precio en dólares, en líneas cortas y sin doble asterisco (negritas con *un solo asterisco*). Pedido mínimo $${ON_DEMAND.minimumUsd} USD en productos; entrega $${ON_DEMAND.deliveryFeeUsd} USD por pedido. Guarda el id de lo que elija para cabo_on_demand_order.` })
     }
 
     case 'cabo_on_demand_order': {
@@ -183,7 +183,7 @@ export async function handleTool(toolName: string, input: Record<string, string>
       return JSON.stringify({
         status: 'solicitud_registrada', items: q.lines.map(l => ({ name: l.name, quantity: l.quantity, line_usd: l.lineUsd })),
         subtotal_usd: q.subtotalUsd, delivery_usd: q.deliveryUsd, total_usd: q.totalUsd, has_alcohol: q.hasAlcohol,
-        note: `El pedido quedó registrado como solicitud. Dale al cliente el resumen en líneas cortas (productos, subtotal, entrega y total estimado en USD). NO está cobrado ni confirmado: el equipo confirma existencia y el link de pago le llega por este chat. No prometas hora; la entrega habitual es de ${ON_DEMAND.deliveryTime} una vez pagado.${q.hasAlcohol ? ` Lleva alcohol: se entrega de ${ON_DEMAND.alcoholHours}, a mayores de ${ON_DEMAND.alcoholMinAge} años con identificación.` : ''}`,
+        note: `El pedido quedó registrado como solicitud. Dale al cliente el resumen en líneas cortas (productos, subtotal, entrega y total estimado en USD), sin tablas ni doble asterisco: en WhatsApp las negritas llevan *un solo asterisco*. NO está cobrado ni confirmado: el equipo confirma existencia y el link de pago le llega por este chat. No prometas hora; la entrega habitual es de ${ON_DEMAND.deliveryTime} una vez pagado.${q.hasAlcohol ? ` Lleva alcohol: se entrega de ${ON_DEMAND.alcoholHours}, a mayores de ${ON_DEMAND.alcoholMinAge} años con identificación.` : ''}`,
       })
     }
 

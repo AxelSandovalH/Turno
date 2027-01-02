@@ -3,7 +3,7 @@ import { handleManualMessage } from '@/lib/manual-takeover'
 import { fetchImage } from '@/lib/media'
 import { transcribeAudio } from '@/lib/transcribe'
 import { isOwnerPhone, handleOwnerDecision, handleOwnerLinkCommand, waId } from '@/lib/payment-links'
-import { handleOwnerAnswer, getOpenConcierge } from '@/lib/owner-consults'
+import { handleOwnerAnswer, getOpenConcierge, isOnDemandPhone } from '@/lib/owner-consults'
 import { trialBlocksBot } from '@/lib/trial'
 import { handleOwnerContract } from '@/lib/rancho-contract-flow'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -100,7 +100,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true })
     }
 
-    const ORG_FIELDS = 'id, slug, name, currency, subscription_status, whatsapp_number, timezone, ultramsg_instance, ultramsg_token, whatsapp_bot_enabled'
+    const ORG_FIELDS = 'id, slug, name, currency, subscription_status, whatsapp_number, timezone, ultramsg_instance, ultramsg_token, whatsapp_bot_enabled, business_type'
 
     // Find org — primary route: by UltraMsg instance ID (multi-tenant)
     const instanceId: string = body?.instanceId ?? body?.instance_id ?? ''
@@ -171,6 +171,35 @@ export async function POST(req: Request) {
       }
     }
 
+    // Lo que contesta un responsable a una consulta del bot: el bot se lo comunica al cliente con sus palabras
+    const relayAnswer = (who: string) => async (customerPhone: string, answer: string, _name: string | null, mode: 'concierge' | 'normal'): Promise<'sent' | 'paused'> => {
+      const { data: cv } = await db.from('conversations').select('bot_paused_until').eq('organization_id', organization.id).eq('whatsapp_phone', customerPhone).maybeSingle()
+      if (cv?.bot_paused_until && new Date(cv.bot_paused_until).getTime() > Date.now()) return 'paused'
+      // Modo concierge: el responsable habla directo con el cliente, sus palabras van tal cual
+      if (mode === 'concierge') {
+        await sendMessage(`${customerPhone}@c.us`, answer, creds)
+        return 'sent'
+      }
+      const reply = await runAgent({
+        organizationId: organization.id,
+        customerPhone,
+        incomingMessage: `[Mensaje interno del sistema, NO es del cliente] ${who} respondió a tu consulta: "${answer}". Comunícaselo al cliente con tus palabras, breve y amable, en el idioma del cliente.`,
+        internal: true,
+      })
+      await sendMessage(`${customerPhone}@c.us`, reply, creds)
+      return 'sent'
+    }
+
+    // Responsable de Cabo On Demand (env CABO_ON_DEMAND_WHATSAPP): desde su número contesta los pedidos de la tienda y las cenas
+    // de restaurante, y les manda el link de pago ("link 1234 160 usd concepto"). Si no tiene nada pendiente, es un cliente más.
+    if (isOnDemandPhone(phone) && !isOwnerPhone(organization.whatsapp_number, phone) && organization.business_type === 'pharmacy' && creds.instance && creds.token) {
+      const me = { id: organization.id, name: organization.name, whatsapp_number: phone, currency: organization.currency, creds }
+      const linkCmd = await handleOwnerLinkCommand(me, text, 'ondemand').catch(err => { console.error('[whatsapp] link de Cabo On Demand falló', err); return false })
+      if (linkCmd) return NextResponse.json({ ok: true })
+      const answered = await handleOwnerAnswer(me, text, relayAnswer('El equipo de Cabo On Demand'), 'ondemand').catch(err => { console.error('[whatsapp] respuesta de Cabo On Demand falló', err); return false })
+      if (answered) return NextResponse.json({ ok: true })
+    }
+
     // Respuesta del responsable a una solicitud de link de pago ("SI 1234" / "NO 1234"): solo si escribe desde su número
     // y solo cuando hay solicitudes pendientes; cualquier otro mensaje suyo sigue el flujo normal
     if (isOwnerPhone(organization.whatsapp_number, phone) && creds.instance && creds.token) {
@@ -186,23 +215,8 @@ export async function POST(req: Request) {
       if (handled) return NextResponse.json({ ok: true })
 
       // Si el bot le consultó algo, su mensaje es la respuesta: el bot se la comunica al cliente
-      const answered = await handleOwnerAnswer({ id: organization.id, name: organization.name, whatsapp_number: organization.whatsapp_number, creds }, text, async (customerPhone, answer, _name, mode) => {
-        const { data: cv } = await db.from('conversations').select('bot_paused_until').eq('organization_id', organization.id).eq('whatsapp_phone', customerPhone).maybeSingle()
-        if (cv?.bot_paused_until && new Date(cv.bot_paused_until).getTime() > Date.now()) return 'paused'
-        // Modo concierge: el responsable habla directo con el cliente, sus palabras van tal cual
-        if (mode === 'concierge') {
-          await sendMessage(`${customerPhone}@c.us`, answer, creds)
-          return 'sent'
-        }
-        const reply = await runAgent({
-          organizationId: organization.id,
-          customerPhone,
-          incomingMessage: `[Mensaje interno del sistema, NO es del cliente] El farmacéutico respondió a tu consulta: "${answer}". Comunícaselo al cliente con tus palabras, breve y amable, en el idioma del cliente.`,
-          internal: true,
-        })
-        await sendMessage(`${customerPhone}@c.us`, reply, creds)
-        return 'sent'
-      }).catch(err => { console.error('[whatsapp] respuesta del responsable falló', err); return false })
+      const answered = await handleOwnerAnswer({ id: organization.id, name: organization.name, whatsapp_number: organization.whatsapp_number, creds }, text, relayAnswer('El farmacéutico'))
+        .catch(err => { console.error('[whatsapp] respuesta del responsable falló', err); return false })
       if (answered) return NextResponse.json({ ok: true })
     }
 
