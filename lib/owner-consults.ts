@@ -3,7 +3,9 @@ import { sendMessage, sendImage, type UltramsgCreds } from '@/lib/ultramsg'
 import { waId } from '@/lib/payment-links'
 
 const EXPIRE_HOURS = 24
-const WHY: Record<string, string> = { receta: 'Medicamento', controlado: 'Medicamento controlado', urgencia: 'URGENCIA', queja: 'Queja', hablar_con_persona: 'Pide hablar con una persona', concierge: 'Quiere hablar con el concierge', cotizacion: 'Cotización de servicio', otro: 'Consulta' }
+const WHY: Record<string, string> = { receta: 'Medicamento', controlado: 'Medicamento controlado', urgencia: 'URGENCIA', queja: 'Queja', hablar_con_persona: 'Pide hablar con una persona', concierge: 'Quiere hablar con el concierge', cotizacion: 'Cotización de servicio', restaurante: 'Cabo On Demand · cena de restaurante', cabo_on_demand: 'Cabo On Demand · pedido de la tienda', otro: 'Consulta' }
+/** Consultas que terminan en un cobro: el aviso le recuerda al responsable cómo mandarle el link al cliente. */
+const CHARGEABLE = new Set(['restaurante', 'cabo_on_demand'])
 
 interface OrgCtx { id: string; name: string; whatsapp_number: string | null; creds: UltramsgCreds }
 
@@ -37,7 +39,7 @@ export async function createOwnerConsult(org: OrgCtx, input: { customerPhone: st
   const phone = input.customerPhone.replace(/\D/g, '')
   const to = `${waId(org.whatsapp_number)}@c.us`
   await sendMessage(to,
-    `🔔 *${WHY[input.reason] ?? 'Consulta'}* · código ${code}\n${input.customerName ? `Cliente: ${input.customerName}\n` : ''}Teléfono: +${phone}\n\n${question}\n\n${input.reason === 'concierge' ? `*Modo concierge:* lo que me escribas aquí se lo mando TAL CUAL al cliente (empieza con el código ${code} si hay varios). Para cobrarle: *link ${code} 120 usd concepto* (le llega el link de Stripe a su chat). Cuando termines: *cerrar ${code}* y el bot retoma.` : `*Respóndeme aquí* y yo se lo comunico al cliente. Si hay varias consultas abiertas, empieza con el código (${code} tu respuesta).`}\n\nSi prefieres escribirle tú, hazlo desde el teléfono de la línea: el bot se calla 6 horas en ese chat (escribe /bot para reactivarlo).`,
+    `🔔 *${WHY[input.reason] ?? 'Consulta'}* · código ${code}\n${input.customerName ? `Cliente: ${input.customerName}\n` : ''}Teléfono: +${phone}\n\n${question}\n\n${input.reason === 'concierge' ? `*Modo concierge:* lo que me escribas aquí se lo mando TAL CUAL al cliente (empieza con el código ${code} si hay varios). Para cobrarle: *link ${code} 120 usd concepto* (le llega el link de Stripe a su chat). Cuando termines: *cerrar ${code}* y el bot retoma.` : `*Respóndeme aquí* y yo se lo comunico al cliente. Si hay varias consultas abiertas, empieza con el código (${code} tu respuesta).${CHARGEABLE.has(input.reason) ? ` Para cobrarle cuando confirmes: *link ${code} 160 usd concepto* (le llega el link de Stripe a su chat).` : ''}`}\n\nSi prefieres escribirle tú, hazlo desde el teléfono de la línea: el bot se calla 6 horas en ese chat (escribe /bot para reactivarlo).`,
     org.creds
   ).catch(e => console.error('[owner-consults] aviso falló', e))
   if (input.imageUrl) await sendImage(to, input.imageUrl, `Foto de +${phone}${input.customerName ? ` (${input.customerName})` : ''} · código ${code}`, org.creds).catch(e => console.error('[owner-consults] foto no reenviada', e))

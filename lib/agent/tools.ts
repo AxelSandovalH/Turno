@@ -246,6 +246,34 @@ export const conciergeTools: Tool[] = [
   },
 ]
 
+// Farmacia: tienda de Cabo On Demand (súper, vinos y licores, flores, pasteles, artículos para la villa). No cobra: registra la solicitud.
+export const onDemandTools: Tool[] = [
+  {
+    name: 'cabo_on_demand_search',
+    description: 'Busca productos en la tienda de Cabo On Demand (súper y despensa, vinos y licores, cuidado personal, flores, pasteles, artículos para la villa) y devuelve id, nombre y precio en dólares. Los nombres del catálogo están en INGLÉS: busca con el nombre en inglés o la marca ("ice", "tequila", "Moet"). NO la uses para medicamentos ni productos de farmacia (esos van con get_menu).',
+    input_schema: {
+      type: 'object' as const,
+      properties: { query: { type: 'string', description: 'Producto o marca, en inglés de preferencia, sin cantidades.' } },
+      required: ['query'],
+    },
+  },
+  {
+    name: 'cabo_on_demand_order',
+    description: 'Registra un pedido de la tienda de Cabo On Demand con productos que salieron de cabo_on_demand_search. El sistema relee los precios, valida el pedido mínimo y calcula el total con la entrega; tú nunca sumes. NO cobra ni confirma existencia: le consulta al responsable, y el link de pago llega después por este chat. Llámala solo cuando el cliente ya confirmó productos, cantidades y lugar de entrega.',
+    input_schema: {
+      type: 'object' as const,
+      properties: {
+        customer_name: { type: 'string', description: 'Nombre del cliente.' },
+        place: { type: 'string', description: 'Villa, hotel o dirección de entrega, con su zona.' },
+        when: { type: 'string', description: 'Cuándo lo quiere (lo antes posible, o día y hora).' },
+        notes: { type: 'string', description: 'Aclaraciones del cliente (opcional).' },
+        items: { type: 'array', description: 'Productos del pedido.', items: { type: 'object', properties: { id: { type: 'number', description: 'id que devolvió cabo_on_demand_search' }, quantity: { type: 'number' } }, required: ['id', 'quantity'] } },
+      },
+      required: ['customer_name', 'place', 'items'],
+    },
+  },
+]
+
 // Farmacia: el bot le pasa el caso al responsable (receta, controlados, urgencias, quejas, o si piden hablar con una persona)
 export const handoffTools: Tool[] = [
   {
@@ -254,7 +282,7 @@ export const handoffTools: Tool[] = [
     input_schema: {
       type: 'object' as const,
       properties: {
-        reason: { type: 'string', enum: ['receta', 'controlado', 'urgencia', 'queja', 'hablar_con_persona', 'concierge', 'cotizacion', 'otro'], description: 'Por qué se le pasa al responsable (concierge: el cliente ELIGIÓ hablar con el concierge y a partir de ahí el responsable lleva la conversación; cotizacion: servicio o evento que se cotiza con el equipo).' },
+        reason: { type: 'string', enum: ['receta', 'controlado', 'urgencia', 'queja', 'hablar_con_persona', 'concierge', 'cotizacion', 'restaurante', 'cabo_on_demand', 'otro'], description: 'Por qué se le pasa al responsable (restaurante: cena de un restaurante que Cabo On Demand recoge y entrega; cabo_on_demand: producto de la tienda de Cabo On Demand que no apareció en la búsqueda; concierge: el cliente ELIGIÓ hablar con el concierge y a partir de ahí el responsable lleva la conversación; cotizacion: servicio o evento que se cotiza con el equipo).' },
         summary: { type: 'string', description: 'La consulta para el farmacéutico, clara y completa: qué pide el cliente (medicamento o producto, cantidad), hotel o lugar y nombre, y qué necesitas que te confirme (disponibilidad, precio, tiempo).' },
         customer_name: { type: 'string', description: 'Nombre del cliente si lo tienes.' },
       },

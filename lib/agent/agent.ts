@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { buildSystemPrompt } from './prompts'
-import { tools, orderTools, paymentLinkTools, ranchoTools, surpriseTools, conciergeTools, handoffTools, webPaymentTools } from './tools'
+import { tools, orderTools, paymentLinkTools, ranchoTools, surpriseTools, conciergeTools, handoffTools, webPaymentTools, onDemandTools } from './tools'
 import { hasOrgStripe } from '@/lib/org-stripe'
 import { hasCapability } from '@/lib/profiles/registry'
 import { handleTool } from './tool-handlers'
@@ -140,7 +140,7 @@ export async function runAgent({ organizationId, customerPhone, incomingMessage,
   // Con Stripe propio el bot puede pedir links de pago, siempre con aprobación previa del responsable
   // Farmacia (citas + pedidos): puede pasarle el caso al responsable cuando hay receta, controlados o urgencias
   const withLinks = paymentLinks ? [...baseTools, ...paymentLinkTools, ...(sellsProducts && booksAppointments ? [...ranchoTools, ...surpriseTools] : [])] : baseTools
-  const allTools = sellsProducts && booksAppointments ? [...withLinks, ...handoffTools, ...conciergeTools, ...webPaymentTools] : withLinks
+  const allTools = sellsProducts && booksAppointments ? [...withLinks, ...handoffTools, ...conciergeTools, ...webPaymentTools, ...onDemandTools] : withLinks
   const propertyMode = hasCapability(org.business_type, 'properties')
   const agentTools = propertyMode ? withPropertyTools(allTools) : allTools
   let propertyCtx = ''
